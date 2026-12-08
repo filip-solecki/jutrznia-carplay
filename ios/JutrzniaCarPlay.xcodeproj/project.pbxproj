@@ -16,6 +16,7 @@
 		350EE624EB28294084DBA0A3 /* PlayJutrzniaIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A4EEAE8F04B8C78A1216D53 /* PlayJutrzniaIntent.swift */; };
 		38940B30002DBD7194D09E3A /* today.json in Resources */ = {isa = PBXBuildFile; fileRef = 0A6BCD20715BFF740351FE4E /* today.json */; };
 		4E5F8D07A0523A678B80EA12 /* JutrzniaActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFF417E5AB70CF2D5B630C69 /* JutrzniaActivityAttributes.swift */; };
+		4F9028FE10BF1B95F9554C0B /* CarPlaySceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BDB9F88B2758DD93F77FE1B /* CarPlaySceneDelegate.swift */; };
 		597E82F72E0F154771785FDB /* JutrzniaTextWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71A1874AE2F28157E31EAFFD /* JutrzniaTextWidget.swift */; };
 		5A18DDBA7EC13EAA97DCD08B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 96CABD840B08E5CFC1D9A43B /* Assets.xcassets */; };
 		63B87DBF3B459D992BEB02E6 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96E926BB478E30A20A101AF9 /* ContentView.swift */; };
@@ -57,6 +58,7 @@
 		0A6BCD20715BFF740351FE4E /* today.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = today.json; sourceTree = "<group>"; };
 		111E01CF6E0EBD144F1B52EC /* NowPlayingArtworkRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingArtworkRenderer.swift; sourceTree = "<group>"; };
 		1907006B71BB5F59FF486E8B /* JutrzniaCarPlay.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = JutrzniaCarPlay.entitlements; sourceTree = "<group>"; };
+		1BDB9F88B2758DD93F77FE1B /* CarPlaySceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlaySceneDelegate.swift; sourceTree = "<group>"; };
 		39B31BA912A2912292444A0C /* JutrzniaSharedStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JutrzniaSharedStore.swift; sourceTree = "<group>"; };
 		5675007E81BD8F7D532CD909 /* JutrzniaRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JutrzniaRepository.swift; sourceTree = "<group>"; };
 		65322E8FA7C29C9B174EA25C /* JutrzniaAudioPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JutrzniaAudioPlayer.swift; sourceTree = "<group>"; };
@@ -133,6 +135,7 @@
 		C152306B52D464FB87E49AE2 /* Services */ = {
 			isa = PBXGroup;
 			children = (
+				1BDB9F88B2758DD93F77FE1B /* CarPlaySceneDelegate.swift */,
 				65322E8FA7C29C9B174EA25C /* JutrzniaAudioPlayer.swift */,
 				85077407ECF5FA0B1BD64A34 /* JutrzniaLiveActivityManager.swift */,
 				5675007E81BD8F7D532CD909 /* JutrzniaRepository.swift */,
@@ -273,6 +276,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				4F9028FE10BF1B95F9554C0B /* CarPlaySceneDelegate.swift in Sources */,
 				63B87DBF3B459D992BEB02E6 /* ContentView.swift in Sources */,
 				040A1DF382EA026BC5A3F24B /* JutrzniaActivityAttributes.swift in Sources */,
 				C9E2C466B2FC5EEBA6FCA46A /* JutrzniaApp.swift in Sources */,

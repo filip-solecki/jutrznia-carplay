@@ -6,5 +6,9 @@
 	<array>
 		<string>group.pl.filipsolecki.jutrznia</string>
 	</array>
+	<!-- ODKOMENTUJ PONIŻSZE 2 LINIE PO AKCEPTACJI WNIOSKU CARPLAY AUDIO PRZEZ APPLE:
+	<key>com.apple.developer.carplay-audio</key>
+	<true/>
+	-->
 </dict>
 </plist>
