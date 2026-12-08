@@ -1,0 +1,59 @@
+name: JutrzniaCarPlay
+options:
+  bundleIdPrefix: pl.filipsolecki
+  deploymentTarget:
+    iOS: "18.0"
+  xcodeVersion: "16.0"
+
+settings:
+  base:
+    SWIFT_VERSION: "5.10"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: YT55L9X2VT
+    CODE_SIGN_STYLE: Automatic
+
+targets:
+  JutrzniaCarPlay:
+    type: application
+    platform: iOS
+    sources:
+      - path: JutrzniaCarPlay
+      - path: Shared
+    info:
+      path: JutrzniaCarPlay/Resources/Info.plist
+      properties:
+        CFBundleDisplayName: Jutrznia
+        UIBackgroundModes:
+          - audio
+        NSSupportsLiveActivities: true
+        NSSupportsLiveActivitiesFrequentUpdates: true
+        UILaunchScreen:
+          UIColorName: ""
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: pl.filipsolecki.jutrznia
+        INFOPLIST_KEY_CFBundleDisplayName: Jutrznia
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    dependencies:
+      - target: JutrzniaWidgetExtension
+        embed: true
+
+  JutrzniaWidgetExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: JutrzniaWidget
+      - path: Shared
+    info:
+      path: JutrzniaWidget/Info.plist
+      properties:
+        CFBundleDisplayName: JutrzniaWidget
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: pl.filipsolecki.jutrznia.widget
+        SKIP_INSTALL: YES

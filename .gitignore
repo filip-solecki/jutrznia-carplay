@@ -1,0 +1,11 @@
+generator/.env
+generator/cache/
+generator/output/
+generator/output_*/
+__pycache__/
+*.pyc
+ios/JutrzniaCarPlay/Resources/today.mp3
+.DS_Store
+xcuserdata/
+*.xcuserdata/
+DerivedData/

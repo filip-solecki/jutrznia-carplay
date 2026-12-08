@@ -1,0 +1,512 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		040A1DF382EA026BC5A3F24B /* JutrzniaActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFF417E5AB70CF2D5B630C69 /* JutrzniaActivityAttributes.swift */; };
+		1449E159B576410C164D2179 /* JutrzniaLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD36F3844FE6CDC35AAB8481 /* JutrzniaLiveActivity.swift */; };
+		21FDEDA84E56EB6B95C034F9 /* JutrzniaModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = D39884B3CB26CFFAA1D37D32 /* JutrzniaModels.swift */; };
+		2B5CC3640A9EF9D0289215EA /* JutrzniaModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = D39884B3CB26CFFAA1D37D32 /* JutrzniaModels.swift */; };
+		3452EBB7861718C862B7DBE9 /* today.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 6F6FE8E5C2B480B71FFAB87F /* today.mp3 */; };
+		350EE624EB28294084DBA0A3 /* PlayJutrzniaIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A4EEAE8F04B8C78A1216D53 /* PlayJutrzniaIntent.swift */; };
+		38940B30002DBD7194D09E3A /* today.json in Resources */ = {isa = PBXBuildFile; fileRef = 0A6BCD20715BFF740351FE4E /* today.json */; };
+		4E5F8D07A0523A678B80EA12 /* JutrzniaActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFF417E5AB70CF2D5B630C69 /* JutrzniaActivityAttributes.swift */; };
+		5A18DDBA7EC13EAA97DCD08B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 96CABD840B08E5CFC1D9A43B /* Assets.xcassets */; };
+		63B87DBF3B459D992BEB02E6 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96E926BB478E30A20A101AF9 /* ContentView.swift */; };
+		7BAE5576AFBCB5EF200D0A50 /* NowPlayingArtworkRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 111E01CF6E0EBD144F1B52EC /* NowPlayingArtworkRenderer.swift */; };
+		8C1EBEEB49CD9AE8261BEA18 /* JutrzniaWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A35D360B95F37461C5BF4AFF /* JutrzniaWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		8E474BE082E6485B2D9EDDFE /* JutrzniaWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2B3AAD88FC76083B47ACDDD /* JutrzniaWidgetBundle.swift */; };
+		A69915560B1A42E46FA7F799 /* JutrzniaRepository.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5675007E81BD8F7D532CD909 /* JutrzniaRepository.swift */; };
+		C9E2C466B2FC5EEBA6FCA46A /* JutrzniaApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC68835C435A774EC905E08F /* JutrzniaApp.swift */; };
+		D2770782AD628BA9205CEACF /* JutrzniaLiveActivityManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85077407ECF5FA0B1BD64A34 /* JutrzniaLiveActivityManager.swift */; };
+		D92213DE80CBF02D24BA498B /* JutrzniaAudioPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65322E8FA7C29C9B174EA25C /* JutrzniaAudioPlayer.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		350ABFED986A7816A2DD9F45 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 40495AE16708354281F11696 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4A96A4E258BAD6AB70792E43;
+			remoteInfo = JutrzniaWidgetExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		86D9FAE01856EFDBEE09745A /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				8C1EBEEB49CD9AE8261BEA18 /* JutrzniaWidgetExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		0A6BCD20715BFF740351FE4E /* today.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = today.json; sourceTree = "<group>"; };
+		111E01CF6E0EBD144F1B52EC /* NowPlayingArtworkRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingArtworkRenderer.swift; sourceTree = "<group>"; };
+		5675007E81BD8F7D532CD909 /* JutrzniaRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JutrzniaRepository.swift; sourceTree = "<group>"; };
+		65322E8FA7C29C9B174EA25C /* JutrzniaAudioPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JutrzniaAudioPlayer.swift; sourceTree = "<group>"; };
+		6F6FE8E5C2B480B71FFAB87F /* today.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = today.mp3; sourceTree = "<group>"; };
+		8052097D73B0F61F5CD94259 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		85077407ECF5FA0B1BD64A34 /* JutrzniaLiveActivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JutrzniaLiveActivityManager.swift; sourceTree = "<group>"; };
+		8A4EEAE8F04B8C78A1216D53 /* PlayJutrzniaIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayJutrzniaIntent.swift; sourceTree = "<group>"; };
+		96CABD840B08E5CFC1D9A43B /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		96E926BB478E30A20A101AF9 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		A2B3AAD88FC76083B47ACDDD /* JutrzniaWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JutrzniaWidgetBundle.swift; sourceTree = "<group>"; };
+		A35D360B95F37461C5BF4AFF /* JutrzniaWidgetExtension.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = JutrzniaWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		BC68835C435A774EC905E08F /* JutrzniaApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JutrzniaApp.swift; sourceTree = "<group>"; };
+		D11E02C0D588AA0E4F7CBE45 /* JutrzniaCarPlay.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = JutrzniaCarPlay.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D39884B3CB26CFFAA1D37D32 /* JutrzniaModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JutrzniaModels.swift; sourceTree = "<group>"; };
+		DD36F3844FE6CDC35AAB8481 /* JutrzniaLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JutrzniaLiveActivity.swift; sourceTree = "<group>"; };
+		E2A6B45346FACE0B7B310A38 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		FFF417E5AB70CF2D5B630C69 /* JutrzniaActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JutrzniaActivityAttributes.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		204F1AF2B986A8767C083FA1 /* JutrzniaCarPlay */ = {
+			isa = PBXGroup;
+			children = (
+				BC68835C435A774EC905E08F /* JutrzniaApp.swift */,
+				C597BACF0CEB02110295C0B0 /* Resources */,
+				C152306B52D464FB87E49AE2 /* Services */,
+				B15989D8AED7C977FD8187C7 /* Views */,
+			);
+			path = JutrzniaCarPlay;
+			sourceTree = "<group>";
+		};
+		76691CAC2877CD9976E7FB45 /* JutrzniaWidget */ = {
+			isa = PBXGroup;
+			children = (
+				E2A6B45346FACE0B7B310A38 /* Info.plist */,
+				DD36F3844FE6CDC35AAB8481 /* JutrzniaLiveActivity.swift */,
+				A2B3AAD88FC76083B47ACDDD /* JutrzniaWidgetBundle.swift */,
+			);
+			path = JutrzniaWidget;
+			sourceTree = "<group>";
+		};
+		91C2334E185665A9ACCECE9A /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				D11E02C0D588AA0E4F7CBE45 /* JutrzniaCarPlay.app */,
+				A35D360B95F37461C5BF4AFF /* JutrzniaWidgetExtension.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		A0C2F94AFADB552F9EB8D17F = {
+			isa = PBXGroup;
+			children = (
+				204F1AF2B986A8767C083FA1 /* JutrzniaCarPlay */,
+				76691CAC2877CD9976E7FB45 /* JutrzniaWidget */,
+				C242FF21938D3DFDDC235A93 /* Shared */,
+				91C2334E185665A9ACCECE9A /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		B15989D8AED7C977FD8187C7 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				96E926BB478E30A20A101AF9 /* ContentView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		C152306B52D464FB87E49AE2 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				65322E8FA7C29C9B174EA25C /* JutrzniaAudioPlayer.swift */,
+				85077407ECF5FA0B1BD64A34 /* JutrzniaLiveActivityManager.swift */,
+				5675007E81BD8F7D532CD909 /* JutrzniaRepository.swift */,
+				111E01CF6E0EBD144F1B52EC /* NowPlayingArtworkRenderer.swift */,
+				8A4EEAE8F04B8C78A1216D53 /* PlayJutrzniaIntent.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		C242FF21938D3DFDDC235A93 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				FFF417E5AB70CF2D5B630C69 /* JutrzniaActivityAttributes.swift */,
+				D39884B3CB26CFFAA1D37D32 /* JutrzniaModels.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		C597BACF0CEB02110295C0B0 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				96CABD840B08E5CFC1D9A43B /* Assets.xcassets */,
+				8052097D73B0F61F5CD94259 /* Info.plist */,
+				0A6BCD20715BFF740351FE4E /* today.json */,
+				6F6FE8E5C2B480B71FFAB87F /* today.mp3 */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		4A96A4E258BAD6AB70792E43 /* JutrzniaWidgetExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = EA87A75F3231D5449AB5A5BF /* Build configuration list for PBXNativeTarget "JutrzniaWidgetExtension" */;
+			buildPhases = (
+				5469A803AB431B82E7CB8000 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = JutrzniaWidgetExtension;
+			packageProductDependencies = (
+			);
+			productName = JutrzniaWidgetExtension;
+			productReference = A35D360B95F37461C5BF4AFF /* JutrzniaWidgetExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		FF64E2B29F4E1F717B26DA43 /* JutrzniaCarPlay */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A9EF69D433BC973B82AF52BF /* Build configuration list for PBXNativeTarget "JutrzniaCarPlay" */;
+			buildPhases = (
+				E28F94B923E94E7083992776 /* Sources */,
+				7888C7549CE8852D8CA35BB3 /* Resources */,
+				86D9FAE01856EFDBEE09745A /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				246918C95A050A4967D51045 /* PBXTargetDependency */,
+			);
+			name = JutrzniaCarPlay;
+			packageProductDependencies = (
+			);
+			productName = JutrzniaCarPlay;
+			productReference = D11E02C0D588AA0E4F7CBE45 /* JutrzniaCarPlay.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		40495AE16708354281F11696 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					4A96A4E258BAD6AB70792E43 = {
+						DevelopmentTeam = YT55L9X2VT;
+						ProvisioningStyle = Automatic;
+					};
+					FF64E2B29F4E1F717B26DA43 = {
+						DevelopmentTeam = YT55L9X2VT;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 0A336F89C206A3D9E619C167 /* Build configuration list for PBXProject "JutrzniaCarPlay" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = A0C2F94AFADB552F9EB8D17F;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 91C2334E185665A9ACCECE9A /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				FF64E2B29F4E1F717B26DA43 /* JutrzniaCarPlay */,
+				4A96A4E258BAD6AB70792E43 /* JutrzniaWidgetExtension */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		7888C7549CE8852D8CA35BB3 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5A18DDBA7EC13EAA97DCD08B /* Assets.xcassets in Resources */,
+				38940B30002DBD7194D09E3A /* today.json in Resources */,
+				3452EBB7861718C862B7DBE9 /* today.mp3 in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		5469A803AB431B82E7CB8000 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4E5F8D07A0523A678B80EA12 /* JutrzniaActivityAttributes.swift in Sources */,
+				1449E159B576410C164D2179 /* JutrzniaLiveActivity.swift in Sources */,
+				2B5CC3640A9EF9D0289215EA /* JutrzniaModels.swift in Sources */,
+				8E474BE082E6485B2D9EDDFE /* JutrzniaWidgetBundle.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E28F94B923E94E7083992776 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				63B87DBF3B459D992BEB02E6 /* ContentView.swift in Sources */,
+				040A1DF382EA026BC5A3F24B /* JutrzniaActivityAttributes.swift in Sources */,
+				C9E2C466B2FC5EEBA6FCA46A /* JutrzniaApp.swift in Sources */,
+				D92213DE80CBF02D24BA498B /* JutrzniaAudioPlayer.swift in Sources */,
+				D2770782AD628BA9205CEACF /* JutrzniaLiveActivityManager.swift in Sources */,
+				21FDEDA84E56EB6B95C034F9 /* JutrzniaModels.swift in Sources */,
+				A69915560B1A42E46FA7F799 /* JutrzniaRepository.swift in Sources */,
+				7BAE5576AFBCB5EF200D0A50 /* NowPlayingArtworkRenderer.swift in Sources */,
+				350EE624EB28294084DBA0A3 /* PlayJutrzniaIntent.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		246918C95A050A4967D51045 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4A96A4E258BAD6AB70792E43 /* JutrzniaWidgetExtension */;
+			targetProxy = 350ABFED986A7816A2DD9F45 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		0657EAA8E12A3DEFB64C02CD /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = JutrzniaWidget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = pl.filipsolecki.jutrznia.widget;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		1AD40DA3801787BB9C0B6E20 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = JutrzniaCarPlay/Resources/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Jutrznia;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = pl.filipsolecki.jutrznia;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		2C10564BCC56E1EFB839A6B1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = YT55L9X2VT;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.10;
+			};
+			name = Debug;
+		};
+		9A60570BFFC2CAA575784C90 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = YT55L9X2VT;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.10;
+			};
+			name = Release;
+		};
+		AA26E88EBB16E48A17BCAD47 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = JutrzniaCarPlay/Resources/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Jutrznia;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = pl.filipsolecki.jutrznia;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		ACDB5FFB8B13C565789D1D1A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_FILE = JutrzniaWidget/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = pl.filipsolecki.jutrznia.widget;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		0A336F89C206A3D9E619C167 /* Build configuration list for PBXProject "JutrzniaCarPlay" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				2C10564BCC56E1EFB839A6B1 /* Debug */,
+				9A60570BFFC2CAA575784C90 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A9EF69D433BC973B82AF52BF /* Build configuration list for PBXNativeTarget "JutrzniaCarPlay" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1AD40DA3801787BB9C0B6E20 /* Debug */,
+				AA26E88EBB16E48A17BCAD47 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		EA87A75F3231D5449AB5A5BF /* Build configuration list for PBXNativeTarget "JutrzniaWidgetExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0657EAA8E12A3DEFB64C02CD /* Debug */,
+				ACDB5FFB8B13C565789D1D1A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 40495AE16708354281F11696 /* Project object */;
+}

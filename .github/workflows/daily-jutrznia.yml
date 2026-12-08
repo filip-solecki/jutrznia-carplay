@@ -1,0 +1,59 @@
+name: Daily Jutrznia Generator
+
+on:
+  schedule:
+    # 03:00 UTC = 04:00 CET / 05:00 CEST
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Optional date (YYYY-MM-DD), leave empty for today"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Restore LEGO segment audio cache
+        uses: actions/cache@v4
+        with:
+          path: generator/cache/segments
+          key: jutrznia-segments-${{ env.TTS_PROVIDER }}-${{ github.run_id }}
+          restore-keys: |
+            jutrznia-segments-${{ env.TTS_PROVIDER }}-
+
+      - name: Generate today's Jutrznia
+        env:
+          TTS_PROVIDER: ${{ vars.TTS_PROVIDER || 'gemini' }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_TTS_MODEL: ${{ vars.GEMINI_TTS_MODEL || 'gemini-2.5-flash-preview-tts' }}
+          GEMINI_TTS_VOICE: ${{ vars.GEMINI_TTS_VOICE || 'Enceladus' }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          DATE_ARG=""
+          if [ -n "${{ github.event.inputs.date }}" ]; then
+            DATE_ARG="--date ${{ github.event.inputs.date }}"
+          fi
+          python3 generator/generate.py $DATE_ARG --section-pause-ms 5000 --output-dir public
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

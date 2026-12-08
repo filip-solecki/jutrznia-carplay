@@ -1,0 +1,304 @@
+import Foundation
+import AVFoundation
+import MediaPlayer
+import UIKit
+
+@MainActor
+final class JutrzniaAudioPlayer: ObservableObject {
+    static let shared = JutrzniaAudioPlayer()
+
+    @Published var manifest: JutrzniaManifest?
+    @Published var currentSegmentIndex: Int = 0
+    @Published var currentLineIndex: Int = 0
+    @Published var currentTime: Double = 0
+    @Published var duration: Double = 0
+    @Published var isPlaying: Bool = false
+    @Published var isLoading: Bool = false
+    @Published var errorMessage: String?
+    @Published var currentArtworkPreview: UIImage?
+    @Published var playbackRate: Float {
+        didSet {
+            UserDefaults.standard.set(playbackRate, forKey: Self.playbackRateKey)
+            if isPlaying {
+                player?.rate = playbackRate
+                updateElapsedTimeOnly()
+            }
+        }
+    }
+
+    static let availableRates: [Float] = [1.0, 1.25, 1.5, 1.75, 2.0]
+    private static let playbackRateKey = "defaultPlaybackRate"
+
+    private let repository = JutrzniaRepository()
+    private let liveActivityManager = JutrzniaLiveActivityManager()
+    private var player: AVPlayer?
+    private var timeObserver: Any?
+    private var lastRenderedSegmentIndex: Int = -1
+    private var lastRenderedLineIndex: Int = -1
+
+    private init() {
+        let saved = UserDefaults.standard.float(forKey: Self.playbackRateKey)
+        self.playbackRate = saved > 0 ? saved : 1.5
+        configureAudioSession()
+        configureRemoteCommands()
+    }
+
+    var currentSegment: JutrzniaSegment? {
+        guard let segments = manifest?.segments,
+              currentSegmentIndex >= 0,
+              currentSegmentIndex < segments.count else { return nil }
+        return segments[currentSegmentIndex]
+    }
+
+    func loadJutrznia(feedBaseURL: String, autoPlay: Bool = false) async {
+        isLoading = true
+        errorMessage = nil
+        defer { isLoading = false }
+
+        do {
+            let loaded = try await repository.load(feedBaseURLString: feedBaseURL)
+            setupPlayer(with: loaded)
+            if autoPlay {
+                play()
+            }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func setupPlayer(with loaded: LoadedJutrznia) {
+        if let observer = timeObserver {
+            player?.removeTimeObserver(observer)
+            timeObserver = nil
+        }
+
+        manifest = loaded.manifest
+        duration = loaded.manifest.durationSec
+        currentSegmentIndex = 0
+        currentLineIndex = 0
+        lastRenderedSegmentIndex = -1
+        lastRenderedLineIndex = -1
+
+        let item = AVPlayerItem(url: loaded.localAudioURL)
+        item.audioTimePitchAlgorithm = .timeDomain
+        let newPlayer = AVPlayer(playerItem: item)
+        player = newPlayer
+
+        let interval = CMTime(seconds: 0.25, preferredTimescale: 600)
+        timeObserver = newPlayer.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] time in
+            Task { @MainActor in
+                self?.handleTimeUpdate(time.seconds)
+            }
+        }
+
+        NotificationCenter.default.addObserver(
+            forName: .AVPlayerItemDidPlayToEndTime,
+            object: item,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                self?.isPlaying = false
+                self?.liveActivityManager.end()
+            }
+        }
+
+        syncDisplay(forceArtwork: true)
+    }
+
+    private func configureAudioSession() {
+        let session = AVAudioSession.sharedInstance()
+        do {
+            try session.setCategory(.playback, mode: .spokenAudio, options: [.allowBluetoothA2DP, .allowAirPlay])
+            try session.setActive(true)
+        } catch {
+            print("AudioSession error: \(error)")
+        }
+    }
+
+    private func configureRemoteCommands() {
+        let center = MPRemoteCommandCenter.shared()
+
+        center.playCommand.isEnabled = true
+        center.playCommand.addTarget { [weak self] _ in
+            Task { @MainActor in self?.play() }
+            return .success
+        }
+
+        center.pauseCommand.isEnabled = true
+        center.pauseCommand.addTarget { [weak self] _ in
+            Task { @MainActor in self?.pause() }
+            return .success
+        }
+
+        center.togglePlayPauseCommand.isEnabled = true
+        center.togglePlayPauseCommand.addTarget { [weak self] _ in
+            Task { @MainActor in self?.togglePlayPause() }
+            return .success
+        }
+
+        center.nextTrackCommand.isEnabled = true
+        center.nextTrackCommand.addTarget { [weak self] _ in
+            Task { @MainActor in self?.nextSegment() }
+            return .success
+        }
+
+        center.previousTrackCommand.isEnabled = true
+        center.previousTrackCommand.addTarget { [weak self] _ in
+            Task { @MainActor in self?.previousSegment() }
+            return .success
+        }
+
+        center.changePlaybackPositionCommand.isEnabled = true
+        center.changePlaybackPositionCommand.addTarget { [weak self] event in
+            guard let posEvent = event as? MPChangePlaybackPositionCommandEvent else { return .commandFailed }
+            Task { @MainActor in self?.seek(to: posEvent.positionTime) }
+            return .success
+        }
+    }
+
+    func play() {
+        guard let player else { return }
+        configureAudioSession()
+        player.playImmediately(atRate: playbackRate)
+        isPlaying = true
+        syncDisplay(forceArtwork: lastRenderedSegmentIndex != currentSegmentIndex)
+    }
+
+    func cyclePlaybackRate() {
+        if let idx = Self.availableRates.firstIndex(of: playbackRate) {
+            playbackRate = Self.availableRates[(idx + 1) % Self.availableRates.count]
+        } else {
+            playbackRate = 1.5
+        }
+    }
+
+    func pause() {
+        player?.pause()
+        isPlaying = false
+        syncDisplay(forceArtwork: false)
+    }
+
+    func togglePlayPause() {
+        if isPlaying { pause() } else { play() }
+    }
+
+    func seek(to seconds: Double) {
+        guard let player else { return }
+        let clamped = max(0, min(seconds, duration))
+        player.seek(to: CMTime(seconds: clamped, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
+        handleTimeUpdate(clamped)
+    }
+
+    func jumpToSegment(index: Int) {
+        guard let segments = manifest?.segments, index >= 0, index < segments.count else { return }
+        currentSegmentIndex = index
+        currentLineIndex = 0
+        seek(to: segments[index].startSec)
+        syncDisplay(forceArtwork: true)
+    }
+
+    func nextSegment() {
+        guard let count = manifest?.segments.count else { return }
+        jumpToSegment(index: min(currentSegmentIndex + 1, count - 1))
+    }
+
+    func previousSegment() {
+        jumpToSegment(index: max(currentSegmentIndex - 1, 0))
+    }
+
+    private func handleTimeUpdate(_ seconds: Double) {
+        guard !seconds.isNaN, seconds.isFinite else { return }
+        currentTime = seconds
+
+        guard let segments = manifest?.segments, !segments.isEmpty else { return }
+        if let idx = segments.lastIndex(where: { seconds >= $0.startSec }) {
+            let segment = segments[idx]
+            let lineIdx = computeActiveLineIndex(in: segment, at: seconds)
+
+            if idx != currentSegmentIndex || lineIdx != currentLineIndex {
+                currentSegmentIndex = idx
+                currentLineIndex = lineIdx
+                syncDisplay(forceArtwork: true)
+            } else {
+                updateElapsedTimeOnly()
+            }
+        }
+    }
+
+    private func computeActiveLineIndex(in segment: JutrzniaSegment, at seconds: Double) -> Int {
+        let lines = segment.text
+            .components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        guard lines.count > 1 else { return 0 }
+
+        let segDur = max(0.5, segment.endSec - segment.startSec)
+        let progress = max(0.0, min(0.999, (seconds - segment.startSec) / segDur))
+
+        let totalChars = Double(lines.reduce(0) { $0 + max(1, $1.count) })
+        var accumulated = 0.0
+        for (idx, line) in lines.enumerated() {
+            accumulated += Double(max(1, line.count)) / totalChars
+            if progress < accumulated {
+                return idx
+            }
+        }
+        return lines.count - 1
+    }
+
+    private func updateElapsedTimeOnly() {
+        var info = MPNowPlayingInfoCenter.default().nowPlayingInfo ?? [:]
+        info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = currentTime
+        info[MPNowPlayingInfoPropertyPlaybackRate] = isPlaying ? Double(playbackRate) : 0.0
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+    }
+
+    private func syncDisplay(forceArtwork: Bool) {
+        guard let manifest, let segment = currentSegment else { return }
+
+        let total = manifest.segments.count
+        let lines = segment.text
+            .components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        let activeLine = lines.indices.contains(currentLineIndex) ? lines[currentLineIndex] : segment.firstLine
+
+        var info = MPNowPlayingInfoCenter.default().nowPlayingInfo ?? [:]
+
+        // CarPlay Now Playing shows Title (exact active line!) + Artist (section)
+        info[MPMediaItemPropertyTitle] = activeLine
+        info[MPMediaItemPropertyArtist] = "\(segment.displayHeader) (\(currentSegmentIndex + 1)/\(total))"
+        info[MPMediaItemPropertyAlbumTitle] = manifest.title
+        info[MPMediaItemPropertyPlaybackDuration] = duration
+        info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = currentTime
+        info[MPNowPlayingInfoPropertyPlaybackRate] = isPlaying ? Double(playbackRate) : 0.0
+
+        if forceArtwork || lastRenderedSegmentIndex != currentSegmentIndex || lastRenderedLineIndex != currentLineIndex {
+            let image = NowPlayingArtworkRenderer.render(
+                section: segment.displayHeader,
+                text: segment.text,
+                activeLineIndex: currentLineIndex,
+                segmentIndex: currentSegmentIndex,
+                totalSegments: total
+            )
+            currentArtworkPreview = image
+            info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+            lastRenderedSegmentIndex = currentSegmentIndex
+            lastRenderedLineIndex = currentLineIndex
+        }
+
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+
+        // Mirror to iOS 26 CarPlay Dashboard & Lock Screen Live Activity
+        liveActivityManager.startOrUpdate(
+            liturgicalTitle: manifest.title,
+            date: manifest.date,
+            section: segment.displayHeader,
+            text: segment.text,
+            activeLineIndex: currentLineIndex,
+            segmentIndex: currentSegmentIndex,
+            totalSegments: total,
+            isPlaying: isPlaying
+        )
+    }
+}
