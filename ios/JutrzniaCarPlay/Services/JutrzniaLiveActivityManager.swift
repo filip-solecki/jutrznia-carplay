@@ -6,6 +6,7 @@ import UIKit
 final class JutrzniaLiveActivityManager {
     private var currentActivity: Activity<JutrzniaActivityAttributes>?
     private var lastSegmentIndex: Int = -1
+    private var lastLineIndex: Int = -1
     private var lastIsPlaying: Bool?
 
     func startOrUpdate(
@@ -21,12 +22,14 @@ final class JutrzniaLiveActivityManager {
     ) {
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
 
-        // Throttle Live Activity updates to stanza transitions or play/pause changes
-        // so iOS sessionkitd does not rate-limit updates when the screen is locked.
-        if !force && currentActivity != nil && segmentIndex == lastSegmentIndex && isPlaying == lastIsPlaying {
+        if !force && currentActivity != nil
+            && segmentIndex == lastSegmentIndex
+            && activeLineIndex == lastLineIndex
+            && isPlaying == lastIsPlaying {
             return
         }
         lastSegmentIndex = segmentIndex
+        lastLineIndex = activeLineIndex
         lastIsPlaying = isPlaying
 
         let state = JutrzniaActivityAttributes.ContentState(
@@ -77,6 +80,7 @@ final class JutrzniaLiveActivityManager {
 
     func end() {
         lastSegmentIndex = -1
+        lastLineIndex = -1
         lastIsPlaying = nil
         let all = Activity<JutrzniaActivityAttributes>.activities
         for activity in all {
