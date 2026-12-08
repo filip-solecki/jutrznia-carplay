@@ -2,6 +2,7 @@ import Foundation
 import AVFoundation
 import MediaPlayer
 import UIKit
+import WidgetKit
 
 @MainActor
 final class JutrzniaAudioPlayer: ObservableObject {
@@ -22,6 +23,7 @@ final class JutrzniaAudioPlayer: ObservableObject {
             if isPlaying {
                 player?.rate = playbackRate
                 updateElapsedTimeOnly()
+                publishWidgetTimeline()
             }
         }
     }
@@ -132,10 +134,12 @@ final class JutrzniaAudioPlayer: ObservableObject {
             Task { @MainActor in
                 self?.isPlaying = false
                 self?.liveActivityManager.end()
+                self?.publishWidgetTimeline()
             }
         }
 
         syncDisplay(forceArtwork: true)
+        publishWidgetTimeline()
     }
 
     private func configureAudioSession() {
@@ -195,6 +199,7 @@ final class JutrzniaAudioPlayer: ObservableObject {
         player.playImmediately(atRate: playbackRate)
         isPlaying = true
         syncDisplay(forceArtwork: lastRenderedSegmentIndex != currentSegmentIndex)
+        publishWidgetTimeline()
     }
 
     func cyclePlaybackRate() {
@@ -209,6 +214,7 @@ final class JutrzniaAudioPlayer: ObservableObject {
         player?.pause()
         isPlaying = false
         syncDisplay(forceArtwork: false)
+        publishWidgetTimeline()
     }
 
     func togglePlayPause() {
@@ -220,6 +226,7 @@ final class JutrzniaAudioPlayer: ObservableObject {
         let clamped = max(0, min(seconds, duration))
         player.seek(to: CMTime(seconds: clamped, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
         handleTimeUpdate(clamped)
+        publishWidgetTimeline()
     }
 
     func jumpToSegment(index: Int) {
@@ -228,6 +235,23 @@ final class JutrzniaAudioPlayer: ObservableObject {
         currentLineIndex = 0
         seek(to: segments[index].startSec)
         syncDisplay(forceArtwork: true)
+    }
+
+    private func publishWidgetTimeline() {
+        guard let manifest else { return }
+        let snapshot = JutrzniaWidgetSnapshot(
+            manifestTitle: manifest.title,
+            date: manifest.date,
+            isPlaying: isPlaying,
+            playbackAnchorDate: Date(),
+            playbackAnchorMediaSec: currentTime,
+            playbackRate: Double(playbackRate),
+            currentSegmentIndex: currentSegmentIndex,
+            currentLineIndex: currentLineIndex,
+            segments: manifest.segments
+        )
+        JutrzniaSharedStore.save(snapshot)
+        WidgetCenter.shared.reloadTimelines(ofKind: "JutrzniaTextWidget")
     }
 
     func nextSegment() {
