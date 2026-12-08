@@ -33,6 +33,7 @@ final class JutrzniaAudioPlayer: ObservableObject {
     private let liveActivityManager = JutrzniaLiveActivityManager()
     private var player: AVPlayer?
     private var timeObserver: Any?
+    private var boundaryObserver: Any?
     private var lastRenderedSegmentIndex: Int = -1
     private var lastRenderedLineIndex: Int = -1
 
@@ -71,6 +72,10 @@ final class JutrzniaAudioPlayer: ObservableObject {
             player?.removeTimeObserver(observer)
             timeObserver = nil
         }
+        if let bObserver = boundaryObserver {
+            player?.removeTimeObserver(bObserver)
+            boundaryObserver = nil
+        }
 
         manifest = loaded.manifest
         duration = loaded.manifest.durationSec
@@ -88,6 +93,34 @@ final class JutrzniaAudioPlayer: ObservableObject {
         timeObserver = newPlayer.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] time in
             Task { @MainActor in
                 self?.handleTimeUpdate(time.seconds)
+            }
+        }
+
+        // Boundary observer fires reliably in the background even when the screen is locked
+        var boundaryTimes: [NSValue] = []
+        for seg in loaded.manifest.segments {
+            boundaryTimes.append(NSValue(time: CMTime(seconds: seg.startSec + 0.05, preferredTimescale: 600)))
+            let lines = seg.text
+                .components(separatedBy: .newlines)
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { !$0.isEmpty }
+            if lines.count > 1 {
+                let segDur = max(0.5, seg.endSec - seg.startSec)
+                let totalChars = Double(lines.reduce(0) { $0 + max(1, $1.count) })
+                var acc = 0.0
+                for line in lines.dropLast() {
+                    acc += Double(max(1, line.count)) / totalChars
+                    let t = seg.startSec + segDur * acc + 0.05
+                    boundaryTimes.append(NSValue(time: CMTime(seconds: t, preferredTimescale: 600)))
+                }
+            }
+        }
+        if !boundaryTimes.isEmpty {
+            boundaryObserver = newPlayer.addBoundaryTimeObserver(forTimes: boundaryTimes, queue: .main) { [weak self] in
+                Task { @MainActor in
+                    guard let self, let sec = self.player?.currentTime().seconds else { return }
+                    self.handleTimeUpdate(sec)
+                }
             }
         }
 
