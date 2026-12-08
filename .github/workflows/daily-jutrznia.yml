@@ -30,8 +30,7 @@ jobs:
       - name: Install ffmpeg
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
 
-      - name: Pull permanent LEGO segment cache from Cloudflare R2 (if configured)
-        if: ${{ secrets.R2_BUCKET != '' && secrets.R2_ENDPOINT_URL != '' }}
+      - name: Pull permanent LEGO segment cache from Cloudflare R2
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
@@ -42,15 +41,6 @@ jobs:
           mkdir -p generator/cache/segments
           aws s3 sync "s3://${R2_BUCKET}/segments" generator/cache/segments \
             --endpoint-url "${R2_ENDPOINT_URL}" --no-progress
-
-      - name: Fallback restore LEGO segment cache from GitHub Cache (if R2 not configured)
-        if: ${{ secrets.R2_BUCKET == '' }}
-        uses: actions/cache@v4
-        with:
-          path: generator/cache/segments
-          key: jutrznia-segments-${{ env.TTS_PROVIDER }}-${{ env.GEMINI_TTS_VOICE }}-${{ github.run_id }}
-          restore-keys: |
-            jutrznia-segments-${{ env.TTS_PROVIDER }}-${{ env.GEMINI_TTS_VOICE }}-
 
       - name: Generate today's Jutrznia
         env:
@@ -64,8 +54,7 @@ jobs:
           fi
           python3 generator/generate.py $DATE_ARG --section-pause-ms 5000 --output-dir public
 
-      - name: Push new LEGO segments back to Cloudflare R2 (if configured)
-        if: ${{ secrets.R2_BUCKET != '' && secrets.R2_ENDPOINT_URL != '' }}
+      - name: Push new LEGO segments back to Cloudflare R2
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
