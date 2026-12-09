@@ -22,7 +22,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from parser import fetch_and_parse
+from parser import fetch_and_parse, list_day_variants
 from tts_providers import default_config, synthesize_to_mp3
 
 
@@ -90,6 +90,7 @@ def main() -> int:
 
     ap = argparse.ArgumentParser(description="Generate synced Jutrznia MP3 + JSON for CarPlay.")
     ap.add_argument("--date", help="Date in YYYY-MM-DD format (default: today)")
+    ap.add_argument("--variant", help="Optional brewiarz.pl variant code (e.g. 0912p, 0912a)")
     ap.add_argument("--html-file", help="Optional local brewiarz.pl HTML file (offline testing)")
     ap.add_argument(
         "--provider",
@@ -115,7 +116,7 @@ def main() -> int:
         config.voice = args.voice
 
     print(f"[1/4] Fetching & parsing Jutrznia for {target_date.isoformat()}...")
-    parsed = fetch_and_parse(date=target_date, html_file=args.html_file)
+    parsed = fetch_and_parse(date=target_date, html_file=args.html_file, preferred_variant=args.variant)
     print(f"      Title: {parsed.liturgical_title}")
     print(f"      Segments: {len(parsed.segments)}")
     print(f"      Total spoken chars: {parsed.total_spoken_chars:,} (unique today: {parsed.unique_spoken_chars:,})")
@@ -258,6 +259,11 @@ def main() -> int:
         concat_list_path.unlink(missing_ok=True)
 
     actual_total = ffprobe_duration(final_mp3)
+
+    # Also check tomorrow's available liturgical variants (for the in-app post-prayer selector)
+    tomorrow = target_date + dt.timedelta(days=1)
+    tomorrow_variants = [] if args.html_file else list_day_variants(tomorrow)
+
     manifest = {
         "date": parsed.date,
         "title": parsed.liturgical_title,
@@ -265,6 +271,10 @@ def main() -> int:
         "audioUrl": args.audio_url,
         "durationSec": round(actual_total, 2),
         "segments": timeline_segments,
+        "tomorrowOptions": {
+            "date": tomorrow.isoformat(),
+            "variants": tomorrow_variants,
+        } if tomorrow_variants else None,
     }
     final_json = output_dir / "today.json"
     final_json.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")

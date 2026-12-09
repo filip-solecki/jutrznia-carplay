@@ -53,11 +53,20 @@ jobs:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
-          DATE_ARG=""
-          if [ -n "${{ github.event.inputs.date }}" ]; then
-            DATE_ARG="--date ${{ github.event.inputs.date }}"
+          TARGET_DATE="${{ github.event.inputs.date }}"
+          if [ -z "$TARGET_DATE" ]; then
+            TARGET_DATE=$(TZ=Europe/Warsaw date +%Y-%m-%d)
           fi
-          python3 generator/generate.py $DATE_ARG --section-pause-ms 5000 --output-dir public
+          VARIANT_ARG=""
+          CHOICE_FILE="choices/${TARGET_DATE}.txt"
+          if [ -f "$CHOICE_FILE" ]; then
+            CHOSEN=$(tr -d '[:space:]' < "$CHOICE_FILE")
+            if [ -n "$CHOSEN" ]; then
+              VARIANT_ARG="--variant $CHOSEN"
+              echo "Using user-selected variant for $TARGET_DATE: $CHOSEN"
+            fi
+          fi
+          python3 generator/generate.py --date "$TARGET_DATE" $VARIANT_ARG --section-pause-ms 5000 --output-dir public
 
       - name: Push new LEGO segments back to Cloudflare R2
         env:

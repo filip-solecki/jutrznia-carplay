@@ -14,6 +14,7 @@ final class JutrzniaAudioPlayer: ObservableObject {
     @Published var currentTime: Double = 0
     @Published var duration: Double = 0
     @Published var isPlaying: Bool = false
+    @Published var didFinishPlayback: Bool = false
     @Published var isLoading: Bool = false
     @Published var errorMessage: String?
     @Published var currentArtworkPreview: UIImage?
@@ -133,6 +134,7 @@ final class JutrzniaAudioPlayer: ObservableObject {
         ) { [weak self] _ in
             Task { @MainActor in
                 self?.isPlaying = false
+                self?.didFinishPlayback = true
                 self?.liveActivityManager.end()
                 self?.publishWidgetTimeline()
             }
@@ -195,6 +197,7 @@ final class JutrzniaAudioPlayer: ObservableObject {
 
     func play() {
         guard let player else { return }
+        didFinishPlayback = false
         configureAudioSession()
         player.playImmediately(atRate: playbackRate)
         isPlaying = true

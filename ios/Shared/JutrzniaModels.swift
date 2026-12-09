@@ -7,6 +7,21 @@ struct JutrzniaManifest: Codable, Equatable {
     let audioUrl: String
     let durationSec: Double
     let segments: [JutrzniaSegment]
+    let tomorrowOptions: TomorrowOptions?
+}
+
+struct TomorrowOptions: Codable, Equatable {
+    let date: String
+    let variants: [LiturgicalVariant]
+}
+
+struct LiturgicalVariant: Codable, Identifiable, Equatable {
+    var id: String { code }
+    let code: String
+    let label: String
+    let isKrakow: Bool
+    let isFerial: Bool
+    let isDefault: Bool
 }
 
 struct JutrzniaSegment: Codable, Identifiable, Equatable {

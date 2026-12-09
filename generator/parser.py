@@ -415,27 +415,21 @@ def parse_jutrznia_html(raw_html: str, date: dt.date, source_url: str = "") -> P
     )
 
 
-def resolve_jutrznia_url(date: dt.date) -> tuple[str, str]:
+def list_day_variants(date: dt.date) -> List[dict]:
     """
-    Fetch Jutrznia HTML for `date`.
-    On days with optional memorials (e.g. 0912), brewiarz.pl returns 404 for `{ddmm}/jutrznia.php3`
-    and instead lists variants (such as `../0912p/index.php3`) on `{ddmm}/index.php3`.
-    Returns `(resolved_url, raw_html)`.
+    Return all available liturgical variants for `date` on brewiarz.pl.
+    Each item: {code, label, isKrakow, isFerial, isDefault}.
     """
-    direct_url = build_brewiarz_url(date)
-    try:
-        return direct_url, fetch_html(direct_url)
-    except urllib.error.HTTPError as e:
-        if e.code != 404:
-            raise
-
     month_roman = ROMAN_MONTHS[date.month]
     yy = f"{date.year % 100:02d}"
     ddmm = f"{date.day:02d}{date.month:02d}"
     index_url = f"https://brewiarz.pl/{month_roman}_{yy}/{ddmm}/index.php3"
-    index_html = fetch_html(index_url)
 
-    # Extract each variant link together with its surrounding text so we can detect Archidiecezja Krakowska
+    try:
+        index_html = fetch_html(index_url)
+    except Exception:
+        return []
+
     variant_matches = list(
         re.finditer(
             rf'href=["\']?\.\./({ddmm}[a-z0-9]+)/index\.php3[^"\']*["\']?[^>]*>(.*?)</a>',
@@ -443,43 +437,88 @@ def resolve_jutrznia_url(date: dt.date) -> tuple[str, str]:
             flags=re.I | re.S,
         )
     )
+    if not variant_matches:
+        return []
 
-    krakow_variants: List[str] = []
-    other_variants: List[str] = []
+    seen = set()
+    items: List[dict] = []
     for m in variant_matches:
         code = m.group(1)
-        # Check both link text and nearby context (up to 250 chars around the link)
+        if code in seen:
+            continue
+        seen.add(code)
+        link_label = _strip_html(m.group(2)).replace("\n", " ").strip()
         ctx_start = max(0, m.start() - 180)
         ctx_end = min(len(index_html), m.end() + 250)
         context_plain = _strip_html(index_html[ctx_start:ctx_end]).lower()
-        if "krakow" in context_plain:
-            krakow_variants.append(code)
-        else:
-            other_variants.append(code)
+        is_krakow = "krakow" in context_plain
+        is_ferial = code.lower().endswith("p")
+        items.append({
+            "code": code,
+            "label": link_label or code,
+            "isKrakow": is_krakow,
+            "isFerial": is_ferial,
+            "isDefault": False,
+        })
 
-    # Priority:
-    # 1. Archidiecezja Krakowska variant (if present)
-    # 2. Ordinary/ferial day (`{ddmm}p`, without optional/religious-order memorials)
-    # 3. Any other listed variant
-    ordered_other = sorted(
-        dict.fromkeys(other_variants),
-        key=lambda v: (0 if v.lower().endswith("p") else 1),
+    # Determine default: Krakow priority, else ferial (`p`), else first
+    default_idx = 0
+    if any(i["isKrakow"] for i in items):
+        default_idx = next(idx for idx, i in enumerate(items) if i["isKrakow"])
+    elif any(i["isFerial"] for i in items):
+        default_idx = next(idx for idx, i in enumerate(items) if i["isFerial"])
+    if items:
+        items[default_idx]["isDefault"] = True
+
+    return items
+
+
+def resolve_jutrznia_url(date: dt.date, preferred_variant: Optional[str] = None) -> tuple[str, str]:
+    """
+    Fetch Jutrznia HTML for `date`.
+    If `preferred_variant` (e.g. `0912a`) is given, tries it first.
+    Otherwise tries `{ddmm}/jutrznia.php3`, and on 404 resolves variants from `{ddmm}/index.php3`
+    with Archidiecezja Krakowska priority, then ferial day (`{ddmm}p`).
+    """
+    month_roman = ROMAN_MONTHS[date.month]
+    yy = f"{date.year % 100:02d}"
+
+    if preferred_variant:
+        pref_url = f"https://brewiarz.pl/{month_roman}_{yy}/{preferred_variant.strip()}/jutrznia.php3"
+        try:
+            return pref_url, fetch_html(pref_url)
+        except urllib.error.HTTPError:
+            pass
+
+    direct_url = build_brewiarz_url(date)
+    try:
+        return direct_url, fetch_html(direct_url)
+    except urllib.error.HTTPError as e:
+        if e.code != 404:
+            raise
+
+    variants = list_day_variants(date)
+    # Order: default first, then Krakow, then ferial, then rest
+    ordered = sorted(
+        variants,
+        key=lambda v: (0 if v["isDefault"] else 1, 0 if v["isKrakow"] else 1, 0 if v["isFerial"] else 1),
     )
-    ordered = list(dict.fromkeys(krakow_variants)) + [
-        v for v in ordered_other if v not in krakow_variants
-    ]
 
-    for variant in ordered:
-        candidate = f"https://brewiarz.pl/{month_roman}_{yy}/{variant}/jutrznia.php3"
+    for v in ordered:
+        candidate = f"https://brewiarz.pl/{month_roman}_{yy}/{v['code']}/jutrznia.php3"
         try:
             return candidate, fetch_html(candidate)
         except urllib.error.HTTPError:
             continue
 
-    raise RuntimeError(f"Could not resolve Jutrznia URL for {date.isoformat()} (tried {direct_url} and variants {ordered})")
+    raise RuntimeError(f"Could not resolve Jutrznia URL for {date.isoformat()} (tried {direct_url} and variants {[v['code'] for v in ordered]})")
 
 
-def fetch_and_parse(date: Optional[dt.date] = None, html_file: Optional[str] = None) -> ParsedJutrznia:
+def fetch_and_parse(
+    date: Optional[dt.date] = None,
+    html_file: Optional[str] = None,
+    preferred_variant: Optional[str] = None,
+) -> ParsedJutrznia:
     target_date = date or dt.date.today()
     if html_file:
         url = build_brewiarz_url(target_date)
@@ -490,5 +529,5 @@ def fetch_and_parse(date: Optional[dt.date] = None, html_file: Optional[str] = N
         except UnicodeDecodeError:
             raw_html = raw.decode("utf-8", errors="replace")
     else:
-        url, raw_html = resolve_jutrznia_url(target_date)
+        url, raw_html = resolve_jutrznia_url(target_date, preferred_variant=preferred_variant)
     return parse_jutrznia_html(raw_html, target_date, source_url=url)

@@ -4,8 +4,13 @@ struct ContentView: View {
     @ObservedObject private var player = JutrzniaAudioPlayer.shared
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("feedBaseURL") private var feedBaseURL: String = JutrzniaRepository.defaultFeedBaseURL
+    @AppStorage("githubToken") private var githubToken: String = ""
     @State private var showSettings = false
     @State private var showCarPlayPreview = false
+    @State private var showTomorrowSheet = false
+    @State private var selectedTomorrowCode: String?
+    @State private var tomorrowSaveStatus: String?
+    @State private var isSavingTomorrow = false
 
     var body: some View {
         NavigationStack {
@@ -45,6 +50,16 @@ struct ContentView: View {
                     .accessibilityLabel("Podgląd okładki CarPlay")
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
+                    if let opts = player.manifest?.tomorrowOptions, opts.variants.count > 1 {
+                        Button {
+                            showTomorrowSheet = true
+                        } label: {
+                            Image(systemName: "calendar.badge.plus")
+                                .foregroundStyle(Color.amberGold)
+                        }
+                        .accessibilityLabel("Wybierz Jutrznię na jutro")
+                    }
+
                     Button {
                         Task { await player.loadJutrznia(feedBaseURL: feedBaseURL) }
                     } label: {
@@ -64,6 +79,16 @@ struct ContentView: View {
             }
             .sheet(isPresented: $showSettings) {
                 settingsSheet
+            }
+            .sheet(isPresented: $showTomorrowSheet) {
+                if let opts = player.manifest?.tomorrowOptions {
+                    tomorrowChoiceSheet(opts)
+                }
+            }
+            .onChange(of: player.didFinishPlayback) { _, finished in
+                if finished, let opts = player.manifest?.tomorrowOptions, opts.variants.count > 1 {
+                    showTomorrowSheet = true
+                }
             }
             .task {
                 if player.manifest == nil || player.manifest?.date != JutrzniaRepository.todayISOString {
@@ -289,6 +314,14 @@ struct ContentView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
+                Section("Wybór Jutrzni na jutro (GitHub)") {
+                    SecureField("GitHub Token (opcjonalnie)", text: $githubToken)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                    Text("Token z uprawnieniem Contents: Write na repozytorium jutrznia-carplay pozwala zapisać z aplikacji wybór wspomnienia na jutro. Bez tokenu automat wybierze domyślnie Archidiecezję Krakowską lub dzień powszedni.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
                 Section {
                     Button("Zapisz i przeładuj") {
                         showSettings = false
@@ -302,6 +335,119 @@ struct ContentView: View {
                     Button("Zamknij") { showSettings = false }
                 }
             }
+        }
+    }
+
+    private func tomorrowChoiceSheet(_ opts: TomorrowOptions) -> some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(opts.variants) { variant in
+                        Button {
+                            selectedTomorrowCode = variant.code
+                            Task { await saveTomorrowChoice(date: opts.date, code: variant.code) }
+                        } label: {
+                            HStack(alignment: .top, spacing: 10) {
+                                Image(systemName: (selectedTomorrowCode ?? opts.variants.first(where: \.isDefault)?.code) == variant.code ? "checkmark.circle.fill" : "circle")
+                                    .foregroundStyle(Color.amberGold)
+                                    .padding(.top, 2)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(variant.label)
+                                        .foregroundStyle(.white)
+                                        .font(.body)
+                                    HStack(spacing: 6) {
+                                        if variant.isKrakow {
+                                            Text("Archidiecezja Krakowska")
+                                                .font(.caption2.weight(.bold))
+                                                .padding(.horizontal, 6)
+                                                .padding(.vertical, 2)
+                                                .background(Capsule().fill(Color.amberGold.opacity(0.25)))
+                                                .foregroundStyle(Color.amberGold)
+                                        }
+                                        if variant.isDefault {
+                                            Text("Domyślny")
+                                                .font(.caption2.weight(.semibold))
+                                                .padding(.horizontal, 6)
+                                                .padding(.vertical, 2)
+                                                .background(Capsule().fill(Color.white.opacity(0.14)))
+                                                .foregroundStyle(.white.opacity(0.85))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        .disabled(isSavingTomorrow)
+                    }
+                } header: {
+                    Text("Warianty na \(opts.date)")
+                } footer: {
+                    Text("Jeśli nic nie zmienisz, jutro o 3:17 automatycznie wygeneruje się wariant domyślny (Archidiecezja Krakowska, a jeśli brak — dzień powszedni).")
+                }
+
+                if let status = tomorrowSaveStatus {
+                    Section {
+                        Text(status)
+                            .font(.footnote)
+                            .foregroundStyle(Color.amberGold)
+                    }
+                }
+            }
+            .navigationTitle("Jutrznia na jutro")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Gotowe") { showTomorrowSheet = false }
+                }
+            }
+        }
+    }
+
+    private func saveTomorrowChoice(date: String, code: String) async {
+        let token = githubToken.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !token.isEmpty else {
+            tomorrowSaveStatus = "Aby zapisać niestandardowy wybór z telefonu, wklej GitHub Token w Ustawieniach ⚙️."
+            return
+        }
+        isSavingTomorrow = true
+        tomorrowSaveStatus = "Zapisywanie wyboru (\(code))…"
+        defer { isSavingTomorrow = false }
+
+        let apiURLString = "https://api.github.com/repos/filip-solecki/jutrznia-carplay/contents/choices/\(date).txt"
+        guard let url = URL(string: apiURLString) else { return }
+
+        do {
+            // Check if file already exists to get its SHA
+            var getReq = URLRequest(url: url)
+            getReq.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            getReq.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+            var existingSHA: String?
+            if let (getData, getResp) = try? await URLSession.shared.data(for: getReq),
+               let http = getResp as? HTTPURLResponse, http.statusCode == 200,
+               let json = try? JSONSerialization.jsonObject(with: getData) as? [String: Any] {
+                existingSHA = json["sha"] as? String
+            }
+
+            var body: [String: Any] = [
+                "message": "Choose Jutrznia variant \(code) for \(date)",
+                "content": Data((code + "\n").utf8).base64EncodedString()
+            ]
+            if let existingSHA { body["sha"] = existingSHA }
+
+            var putReq = URLRequest(url: url)
+            putReq.httpMethod = "PUT"
+            putReq.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            putReq.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+            putReq.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            putReq.httpBody = try JSONSerialization.data(withJSONObject: body)
+
+            let (_, putResp) = try await URLSession.shared.data(for: putReq)
+            if let http = putResp as? HTTPURLResponse, (200...299).contains(http.statusCode) {
+                tomorrowSaveStatus = "Zapisano! Jutro o 3:17 wygeneruje się wariant \(code)."
+            } else {
+                tomorrowSaveStatus = "Błąd zapisu na GitHubie — sprawdź uprawnienia tokenu (Contents: Write)."
+            }
+        } catch {
+            tomorrowSaveStatus = "Błąd sieci: \(error.localizedDescription)"
         }
     }
 
