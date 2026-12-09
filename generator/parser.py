@@ -10,6 +10,7 @@ import datetime as dt
 import hashlib
 import html
 import re
+import urllib.error
 import urllib.request
 from dataclasses import dataclass, asdict
 from typing import List, Optional
@@ -414,10 +415,74 @@ def parse_jutrznia_html(raw_html: str, date: dt.date, source_url: str = "") -> P
     )
 
 
+def resolve_jutrznia_url(date: dt.date) -> tuple[str, str]:
+    """
+    Fetch Jutrznia HTML for `date`.
+    On days with optional memorials (e.g. 0912), brewiarz.pl returns 404 for `{ddmm}/jutrznia.php3`
+    and instead lists variants (such as `../0912p/index.php3`) on `{ddmm}/index.php3`.
+    Returns `(resolved_url, raw_html)`.
+    """
+    direct_url = build_brewiarz_url(date)
+    try:
+        return direct_url, fetch_html(direct_url)
+    except urllib.error.HTTPError as e:
+        if e.code != 404:
+            raise
+
+    month_roman = ROMAN_MONTHS[date.month]
+    yy = f"{date.year % 100:02d}"
+    ddmm = f"{date.day:02d}{date.month:02d}"
+    index_url = f"https://brewiarz.pl/{month_roman}_{yy}/{ddmm}/index.php3"
+    index_html = fetch_html(index_url)
+
+    # Extract each variant link together with its surrounding text so we can detect Archidiecezja Krakowska
+    variant_matches = list(
+        re.finditer(
+            rf'href=["\']?\.\./({ddmm}[a-z0-9]+)/index\.php3[^"\']*["\']?[^>]*>(.*?)</a>',
+            index_html,
+            flags=re.I | re.S,
+        )
+    )
+
+    krakow_variants: List[str] = []
+    other_variants: List[str] = []
+    for m in variant_matches:
+        code = m.group(1)
+        # Check both link text and nearby context (up to 250 chars around the link)
+        ctx_start = max(0, m.start() - 180)
+        ctx_end = min(len(index_html), m.end() + 250)
+        context_plain = _strip_html(index_html[ctx_start:ctx_end]).lower()
+        if "krakow" in context_plain:
+            krakow_variants.append(code)
+        else:
+            other_variants.append(code)
+
+    # Priority:
+    # 1. Archidiecezja Krakowska variant (if present)
+    # 2. Ordinary/ferial day (`{ddmm}p`, without optional/religious-order memorials)
+    # 3. Any other listed variant
+    ordered_other = sorted(
+        dict.fromkeys(other_variants),
+        key=lambda v: (0 if v.lower().endswith("p") else 1),
+    )
+    ordered = list(dict.fromkeys(krakow_variants)) + [
+        v for v in ordered_other if v not in krakow_variants
+    ]
+
+    for variant in ordered:
+        candidate = f"https://brewiarz.pl/{month_roman}_{yy}/{variant}/jutrznia.php3"
+        try:
+            return candidate, fetch_html(candidate)
+        except urllib.error.HTTPError:
+            continue
+
+    raise RuntimeError(f"Could not resolve Jutrznia URL for {date.isoformat()} (tried {direct_url} and variants {ordered})")
+
+
 def fetch_and_parse(date: Optional[dt.date] = None, html_file: Optional[str] = None) -> ParsedJutrznia:
     target_date = date or dt.date.today()
-    url = build_brewiarz_url(target_date)
     if html_file:
+        url = build_brewiarz_url(target_date)
         with open(html_file, "rb") as f:
             raw = f.read()
         try:
@@ -425,5 +490,5 @@ def fetch_and_parse(date: Optional[dt.date] = None, html_file: Optional[str] = N
         except UnicodeDecodeError:
             raw_html = raw.decode("utf-8", errors="replace")
     else:
-        raw_html = fetch_html(url)
+        url, raw_html = resolve_jutrznia_url(target_date)
     return parse_jutrznia_html(raw_html, target_date, source_url=url)
