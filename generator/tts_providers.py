@@ -166,34 +166,27 @@ def _synth_gemini(text: str, output_mp3: str, config: TTSConfig) -> None:
         f"https://generativelanguage.googleapis.com/v1beta/models/"
         f"{config.model}:generateContent?key={api_key}"
     )
-    payload = {
-        "contents": [
-            {
-                "parts": [
-                    {
-                        "text": (
-                            "Read this Polish Catholic morning prayer (Jutrznia) in a calm, warm, "
-                            "unhurried, and reverent liturgical lector voice, with clear native Polish "
-                            "pronunciation and gentle pauses:\n\n"
-                            + text
-                        )
-                    }
-                ]
-            }
-        ],
-        "generationConfig": {
-            "responseModalities": ["AUDIO"],
-            "speechConfig": {
-                "voiceConfig": {
-                    "prebuiltVoiceConfig": {"voiceName": config.voice}
-                }
-            },
-        },
-    }
-    data = json.dumps(payload).encode("utf-8")
-
-    result = None
+    pcm_bytes = None
     for attempt in range(6):
+        prompt_prefix = (
+            "Read this Polish Catholic morning prayer (Jutrznia) in a calm, warm, "
+            "unhurried, and reverent liturgical lector voice, with clear native Polish "
+            "pronunciation and gentle pauses:\n\n"
+            if attempt < 3
+            else "Przeczytaj spokojnym, naturalnym polskim głosem:\n\n"
+        )
+        payload = {
+            "contents": [{"parts": [{"text": prompt_prefix + text}]}],
+            "generationConfig": {
+                "responseModalities": ["AUDIO"],
+                "speechConfig": {
+                    "voiceConfig": {
+                        "prebuiltVoiceConfig": {"voiceName": config.voice}
+                    }
+                },
+            },
+        }
+        data = json.dumps(payload).encode("utf-8")
         req = urllib.request.Request(
             url,
             data=data,
@@ -203,7 +196,19 @@ def _synth_gemini(text: str, output_mp3: str, config: TTSConfig) -> None:
         try:
             with urllib.request.urlopen(req, timeout=90) as resp:
                 result = json.loads(resp.read().decode("utf-8"))
-            break
+            candidates = result.get("candidates") or []
+            parts = candidates[0].get("content", {}).get("parts", []) if candidates else []
+            inline = next((p.get("inlineData") for p in parts if isinstance(p, dict) and p.get("inlineData")), None)
+            if inline and inline.get("data"):
+                pcm_bytes = base64.b64decode(inline["data"])
+                break
+            reason = candidates[0].get("finishReason", "EMPTY") if candidates else "NO_CANDIDATES"
+            if attempt < 5:
+                wait_sec = 5 * (attempt + 1)
+                print(f"        [Gemini empty audio: {reason}] retrying in {wait_sec}s...", flush=True)
+                time.sleep(wait_sec)
+                continue
+            raise RuntimeError(f"Gemini TTS returned no audio after retries ({reason}): {str(result)[:300]}")
         except urllib.error.HTTPError as e:
             body = e.read().decode("utf-8", errors="replace")
             if e.code in (429, 500, 503) and attempt < 5:
@@ -220,8 +225,7 @@ def _synth_gemini(text: str, output_mp3: str, config: TTSConfig) -> None:
                 continue
             raise
 
-    part = result["candidates"][0]["content"]["parts"][0]["inlineData"]
-    pcm_bytes = base64.b64decode(part["data"])
+    assert pcm_bytes is not None
 
     with tempfile.NamedTemporaryFile(suffix=".pcm", delete=False) as tmp:
         tmp.write(pcm_bytes)

@@ -87,7 +87,7 @@ jobs:
           python3 generator/generate.py --date "$TARGET_DATE" $VARIANT_ARG --section-pause-ms 5000 --output-dir public
 
       - name: Push new LEGO segments back to Cloudflare R2
-        if: steps.check_published.outputs.skip != 'true'
+        if: always() && steps.check_published.outputs.skip != 'true'
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}

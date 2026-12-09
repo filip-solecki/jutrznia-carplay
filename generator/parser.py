@@ -514,10 +514,88 @@ def resolve_jutrznia_url(date: dt.date, preferred_variant: Optional[str] = None)
     raise RuntimeError(f"Could not resolve Jutrznia URL for {date.isoformat()} (tried {direct_url} and variants {[v['code'] for v in ordered]})")
 
 
+def parse_wezwanie_html(raw_html: str) -> List[PrayerSegment]:
+    """
+    Parse brewiarz.pl `wezw.php3` (Wezwanie / Invitatory) into clean PrayerSegments.
+    Starts with 'Panie, otwórz wargi moje.' and stops before the closing rubric.
+    """
+    start_m = re.search(r"Panie,\s*otwórz\s*wargi", raw_html, flags=re.I)
+    if not start_m:
+        return []
+    body = raw_html[start_m.start():]
+    # Stop before closing rubric ("Jeśli psalm Wezwania..." or footer nav)
+    end_m = re.search(
+        r"Jeśli\s+psalm\s+Wezwania|godzczyt\.php3|jutrznia\.php3",
+        body,
+        flags=re.I,
+    )
+    if end_m:
+        body = body[:end_m.start()]
+
+    # Extract psalm header if present (e.g. Psalm 95 / Psalm 100)
+    hdr_m = re.search(
+        r"<div[^>]*align\s*=\s*[\"']?center[\"']?[^>]*>\s*<font[^>]*color\s*=\s*[\"']?red[\"']?[^>]*>(.*?)</font>\s*</div>",
+        body,
+        flags=re.S | re.I,
+    )
+    psalm_title = _strip_html(hdr_m.group(1)).replace("\n", " — ") if hdr_m else "Wezwanie"
+
+    # Remove short italic quote under psalm title
+    body = re.sub(r'<div[^>]*margin-left\s*:\s*15pt[^>]*>.*?</div>', "", body, flags=re.S | re.I)
+    cleaned = _remove_noise_blocks(body)
+
+    # Split by closing </div> blocks so opening versicle, antiphons, and stanzas stay distinct
+    raw_blocks = re.split(r"</div>|<br\s*/?>\s*<br\s*/?>", cleaned, flags=re.I)
+    segments: List[PrayerSegment] = []
+    seg_id = 1
+    in_psalm = False
+
+    for block in raw_blocks:
+        text = _expand_liturgical_abbreviations(_make_display(_strip_html(block)))
+        if not text or len(text) < 4:
+            continue
+        # Merge the opening 2-line versicle ("Panie, otwórz..." + "A usta moje...")
+        if segments and "Panie, otwórz wargi" in segments[-1].display_text and "A usta moje" in text:
+            combined = segments[-1].display_text + "\n" + text
+            spoken = _make_spoken(combined)
+            segments[-1] = PrayerSegment(
+                id=segments[-1].id,
+                section="Wezwanie",
+                subsection="Wezwanie",
+                display_text=combined,
+                spoken_text=spoken,
+                sha256=hashlib.sha256(spoken.encode("utf-8")).hexdigest()[:16],
+                pause_after_ms=900,
+            )
+            in_psalm = True
+            continue
+
+        sub = psalm_title if in_psalm else "Wezwanie"
+        for chunk in _split_into_chunks(text.splitlines(), max_lines=4, max_chars=230):
+            spoken = _make_spoken(chunk)
+            if len(spoken) < 3:
+                continue
+            segments.append(
+                PrayerSegment(
+                    id=seg_id,
+                    section="Wezwanie",
+                    subsection=sub,
+                    display_text=chunk,
+                    spoken_text=spoken,
+                    sha256=hashlib.sha256(spoken.encode("utf-8")).hexdigest()[:16],
+                    pause_after_ms=750,
+                )
+            )
+            seg_id += 1
+
+    return segments
+
+
 def fetch_and_parse(
     date: Optional[dt.date] = None,
     html_file: Optional[str] = None,
     preferred_variant: Optional[str] = None,
+    include_wezwanie: bool = True,
 ) -> ParsedJutrznia:
     target_date = date or dt.date.today()
     if html_file:
@@ -530,4 +608,22 @@ def fetch_and_parse(
             raw_html = raw.decode("utf-8", errors="replace")
     else:
         url, raw_html = resolve_jutrznia_url(target_date, preferred_variant=preferred_variant)
-    return parse_jutrznia_html(raw_html, target_date, source_url=url)
+
+    parsed = parse_jutrznia_html(raw_html, target_date, source_url=url)
+
+    # Liturgical rule: when Wezwanie precedes Jutrznia, omit Jutrznia's Wstęp ("Boże, wejrzyj...")
+    if include_wezwanie and not html_file and url.endswith("/jutrznia.php3"):
+        wezw_url = url.rsplit("/", 1)[0] + "/wezw.php3"
+        try:
+            wezw_html = fetch_html(wezw_url)
+            wezw_segments = parse_wezwanie_html(wezw_html)
+            if wezw_segments:
+                jutrznia_without_wstep = [s for s in parsed.segments if s.section != "Wstęp"]
+                combined = wezw_segments + jutrznia_without_wstep
+                for i, seg in enumerate(combined, 1):
+                    seg.id = i
+                parsed.segments = combined
+        except Exception as e:
+            print(f"      [WARN] Could not attach Wezwanie ({wezw_url}): {e}", flush=True)
+
+    return parsed
