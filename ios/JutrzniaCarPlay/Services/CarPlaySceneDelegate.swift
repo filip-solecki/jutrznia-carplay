@@ -18,8 +18,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         self.interfaceController = interfaceController
 
         let player = JutrzniaAudioPlayer.shared
-        if player.manifest == nil {
-            let feedURL = UserDefaults.standard.string(forKey: "feedBaseURL") ?? ""
+        if player.manifest == nil || player.manifest?.date != JutrzniaRepository.todayISOString {
+            let saved = UserDefaults.standard.string(forKey: "feedBaseURL") ?? ""
+            let feedURL = saved.isEmpty ? JutrzniaRepository.defaultFeedBaseURL : saved
             Task { await player.loadJutrznia(feedBaseURL: feedURL) }
         }
 

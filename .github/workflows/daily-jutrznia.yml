@@ -2,8 +2,10 @@ name: Daily Jutrznia Generator
 
 on:
   schedule:
-    # 03:00 UTC = 04:00 CET / 05:00 CEST
-    - cron: "0 3 * * *"
+    # Off-peak minutes avoid GitHub Actions :00 cron congestion:
+    # 02:17 UTC = 03:17 CET / 04:17 CEST, plus backup at 03:43 UTC = 04:43 CET / 05:43 CEST
+    - cron: "17 2 * * *"
+    - cron: "43 3 * * *"
   workflow_dispatch:
     inputs:
       date:

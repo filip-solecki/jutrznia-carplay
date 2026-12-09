@@ -2,7 +2,8 @@ import SwiftUI
 
 struct ContentView: View {
     @ObservedObject private var player = JutrzniaAudioPlayer.shared
-    @AppStorage("feedBaseURL") private var feedBaseURL: String = ""
+    @Environment(\.scenePhase) private var scenePhase
+    @AppStorage("feedBaseURL") private var feedBaseURL: String = JutrzniaRepository.defaultFeedBaseURL
     @State private var showSettings = false
     @State private var showCarPlayPreview = false
 
@@ -43,7 +44,16 @@ struct ContentView: View {
                     }
                     .accessibilityLabel("Podgląd okładki CarPlay")
                 }
-                ToolbarItem(placement: .topBarTrailing) {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button {
+                        Task { await player.loadJutrznia(feedBaseURL: feedBaseURL) }
+                    } label: {
+                        Image(systemName: "arrow.clockwise")
+                            .foregroundStyle(.white)
+                    }
+                    .disabled(player.isLoading)
+                    .accessibilityLabel("Odśwież dzisiejszą Jutrznię")
+
                     Button {
                         showSettings = true
                     } label: {
@@ -56,8 +66,15 @@ struct ContentView: View {
                 settingsSheet
             }
             .task {
-                if player.manifest == nil {
+                if player.manifest == nil || player.manifest?.date != JutrzniaRepository.todayISOString {
                     await player.loadJutrznia(feedBaseURL: feedBaseURL)
+                }
+            }
+            .onChange(of: scenePhase) { _, newPhase in
+                if newPhase == .active && !player.isPlaying {
+                    if player.manifest == nil || player.manifest?.date != JutrzniaRepository.todayISOString {
+                        Task { await player.loadJutrznia(feedBaseURL: feedBaseURL) }
+                    }
                 }
             }
         }

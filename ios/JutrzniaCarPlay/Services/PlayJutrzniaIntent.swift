@@ -7,7 +7,8 @@ struct PlayJutrzniaIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        let feedURL = UserDefaults.standard.string(forKey: "feedBaseURL") ?? ""
+        let saved = UserDefaults.standard.string(forKey: "feedBaseURL") ?? ""
+        let feedURL = saved.isEmpty ? JutrzniaRepository.defaultFeedBaseURL : saved
         await JutrzniaAudioPlayer.shared.loadJutrznia(feedBaseURL: feedURL, autoPlay: true)
         return .result()
     }
