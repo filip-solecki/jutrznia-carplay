@@ -8,7 +8,7 @@ struct ContentView: View {
     @State private var showSettings = false
     @State private var showCarPlayPreview = false
     @State private var showTomorrowSheet = false
-    @State private var selectedTomorrowCode: String?
+    @State private var chosenByDate: [String: String] = [:]
     @State private var tomorrowSaveStatus: String?
     @State private var isSavingTomorrow = false
 
@@ -50,14 +50,14 @@ struct ContentView: View {
                     .accessibilityLabel("Podgląd okładki CarPlay")
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    if let opts = player.manifest?.tomorrowOptions, opts.variants.count > 1 {
+                    if let upcoming = player.manifest?.upcomingOptions, !upcoming.isEmpty {
                         Button {
                             showTomorrowSheet = true
                         } label: {
                             Image(systemName: "calendar.badge.plus")
                                 .foregroundStyle(Color.amberGold)
                         }
-                        .accessibilityLabel("Wybierz Jutrznię na jutro")
+                        .accessibilityLabel("Kalendarz wyborów na ten miesiąc")
                     }
 
                     Button {
@@ -81,12 +81,19 @@ struct ContentView: View {
                 settingsSheet
             }
             .sheet(isPresented: $showTomorrowSheet) {
-                if let opts = player.manifest?.tomorrowOptions {
-                    tomorrowChoiceSheet(opts)
+                if let upcoming = player.manifest?.upcomingOptions, !upcoming.isEmpty {
+                    monthChoicesSheet(upcoming)
+                } else if let opts = player.manifest?.tomorrowOptions {
+                    monthChoicesSheet([opts])
                 }
             }
             .onChange(of: player.didFinishPlayback) { _, finished in
-                if finished, let opts = player.manifest?.tomorrowOptions, opts.variants.count > 1 {
+                // Show tomorrow prompt ONLY if tomorrow has >1 variant AND user hasn't already chosen one
+                if finished,
+                   let opts = player.manifest?.tomorrowOptions,
+                   opts.variants.count > 1,
+                   opts.chosenCode == nil,
+                   chosenByDate[opts.date] == nil {
                     showTomorrowSheet = true
                 }
             }
@@ -338,52 +345,9 @@ struct ContentView: View {
         }
     }
 
-    private func tomorrowChoiceSheet(_ opts: TomorrowOptions) -> some View {
+    private func monthChoicesSheet(_ days: [DayOptions]) -> some View {
         NavigationStack {
             List {
-                Section {
-                    ForEach(opts.variants) { variant in
-                        Button {
-                            selectedTomorrowCode = variant.code
-                            Task { await saveTomorrowChoice(date: opts.date, code: variant.code) }
-                        } label: {
-                            HStack(alignment: .top, spacing: 10) {
-                                Image(systemName: (selectedTomorrowCode ?? opts.variants.first(where: \.isDefault)?.code) == variant.code ? "checkmark.circle.fill" : "circle")
-                                    .foregroundStyle(Color.amberGold)
-                                    .padding(.top, 2)
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(variant.label)
-                                        .foregroundStyle(.white)
-                                        .font(.body)
-                                    HStack(spacing: 6) {
-                                        if variant.isKrakow {
-                                            Text("Archidiecezja Krakowska")
-                                                .font(.caption2.weight(.bold))
-                                                .padding(.horizontal, 6)
-                                                .padding(.vertical, 2)
-                                                .background(Capsule().fill(Color.amberGold.opacity(0.25)))
-                                                .foregroundStyle(Color.amberGold)
-                                        }
-                                        if variant.isDefault {
-                                            Text("Domyślny")
-                                                .font(.caption2.weight(.semibold))
-                                                .padding(.horizontal, 6)
-                                                .padding(.vertical, 2)
-                                                .background(Capsule().fill(Color.white.opacity(0.14)))
-                                                .foregroundStyle(.white.opacity(0.85))
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        .disabled(isSavingTomorrow)
-                    }
-                } header: {
-                    Text("Warianty na \(opts.date)")
-                } footer: {
-                    Text("Jeśli nic nie zmienisz, jutro o 3:17 automatycznie wygeneruje się wariant domyślny (Archidiecezja Krakowska, a jeśli brak — dzień powszedni).")
-                }
-
                 if let status = tomorrowSaveStatus {
                     Section {
                         Text(status)
@@ -391,8 +355,69 @@ struct ContentView: View {
                             .foregroundStyle(Color.amberGold)
                     }
                 }
+
+                ForEach(days) { day in
+                    let activeCode = chosenByDate[day.date]
+                        ?? day.chosenCode
+                        ?? day.variants.first(where: \.isDefault)?.code
+
+                    Section {
+                        ForEach(day.variants) { variant in
+                            Button {
+                                chosenByDate[day.date] = variant.code
+                                Task { await saveTomorrowChoice(date: day.date, code: variant.code) }
+                            } label: {
+                                HStack(alignment: .top, spacing: 10) {
+                                    Image(systemName: activeCode == variant.code ? "checkmark.circle.fill" : "circle")
+                                        .foregroundStyle(Color.amberGold)
+                                        .padding(.top, 2)
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text(variant.label)
+                                            .foregroundStyle(.white)
+                                            .font(.subheadline)
+                                        HStack(spacing: 6) {
+                                            if variant.isKrakow {
+                                                Text("Archidiecezja Krakowska")
+                                                    .font(.caption2.weight(.bold))
+                                                    .padding(.horizontal, 6)
+                                                    .padding(.vertical, 2)
+                                                    .background(Capsule().fill(Color.amberGold.opacity(0.25)))
+                                                    .foregroundStyle(Color.amberGold)
+                                            }
+                                            if variant.isDefault {
+                                                Text("Domyślny")
+                                                    .font(.caption2.weight(.semibold))
+                                                    .padding(.horizontal, 6)
+                                                    .padding(.vertical, 2)
+                                                    .background(Capsule().fill(Color.white.opacity(0.14)))
+                                                    .foregroundStyle(.white.opacity(0.85))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            .disabled(isSavingTomorrow)
+                        }
+                    } header: {
+                        HStack {
+                            Text(day.date)
+                            if chosenByDate[day.date] != nil || day.chosenCode != nil {
+                                Spacer()
+                                Text("Zapisano ✓")
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(Color.amberGold)
+                            }
+                        }
+                    }
+                }
+
+                Section {
+                    Text("Dla dni bez własnego wyboru automat o 3:17 wybierze domyślnie Archidiecezję Krakowską lub dzień powszedni. Dni z już zapisanym wyborem nie będą pytać ponownie po skończonej Jutrzni.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
-            .navigationTitle("Jutrznia na jutro")
+            .navigationTitle("Kalendarz wyborów")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

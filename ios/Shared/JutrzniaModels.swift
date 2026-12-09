@@ -7,11 +7,14 @@ struct JutrzniaManifest: Codable, Equatable {
     let audioUrl: String
     let durationSec: Double
     let segments: [JutrzniaSegment]
-    let tomorrowOptions: TomorrowOptions?
+    let tomorrowOptions: DayOptions?
+    let upcomingOptions: [DayOptions]?
 }
 
-struct TomorrowOptions: Codable, Equatable {
+struct DayOptions: Codable, Identifiable, Equatable {
+    var id: String { date }
     let date: String
+    let chosenCode: String?
     let variants: [LiturgicalVariant]
 }
 

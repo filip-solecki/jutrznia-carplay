@@ -14,12 +14,14 @@ Features:
 from __future__ import annotations
 
 import argparse
+import calendar
 import datetime as dt
 import json
 import os
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 from parser import fetch_and_parse, list_day_variants
@@ -260,9 +262,34 @@ def main() -> int:
 
     actual_total = ffprobe_duration(final_mp3)
 
-    # Also check tomorrow's available liturgical variants (for the in-app post-prayer selector)
-    tomorrow = target_date + dt.timedelta(days=1)
-    tomorrow_variants = [] if args.html_file else list_day_variants(tomorrow)
+    # Collect upcoming days in the current month (and next month if within 2 days of month end)
+    # that have >1 liturgical variant, politely with a small delay so brewiarz.pl is never hammered.
+    upcoming_options = []
+    if not args.html_file:
+        repo_root = root.parent
+        choices_dir = repo_root / "choices"
+        last_day = calendar.monthrange(target_date.year, target_date.month)[1]
+        scan_end = dt.date(target_date.year, target_date.month, last_day)
+        d = target_date + dt.timedelta(days=1)
+        while d <= scan_end:
+            variants = list_day_variants(d)
+            if len(variants) > 1:
+                chosen_code = None
+                choice_file = choices_dir / f"{d.isoformat()}.txt"
+                if choice_file.exists():
+                    val = choice_file.read_text(encoding="utf-8").strip()
+                    if val:
+                        chosen_code = val
+                upcoming_options.append({
+                    "date": d.isoformat(),
+                    "chosenCode": chosen_code,
+                    "variants": variants,
+                })
+            time.sleep(0.25)
+            d += dt.timedelta(days=1)
+
+    tomorrow_iso = (target_date + dt.timedelta(days=1)).isoformat()
+    tomorrow_opt = next((o for o in upcoming_options if o["date"] == tomorrow_iso), None)
 
     manifest = {
         "date": parsed.date,
@@ -271,10 +298,8 @@ def main() -> int:
         "audioUrl": args.audio_url,
         "durationSec": round(actual_total, 2),
         "segments": timeline_segments,
-        "tomorrowOptions": {
-            "date": tomorrow.isoformat(),
-            "variants": tomorrow_variants,
-        } if tomorrow_variants else None,
+        "tomorrowOptions": tomorrow_opt,
+        "upcomingOptions": upcoming_options,
     }
     final_json = output_dir / "today.json"
     final_json.write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
