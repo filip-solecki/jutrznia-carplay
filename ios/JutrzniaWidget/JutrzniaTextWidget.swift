@@ -140,7 +140,6 @@ struct JutrzniaTimelineProvider: TimelineProvider {
                 isEmpty: false
             ))
         } else if let lastSeg = snap.segments.last {
-            // Final entry after prayer finishes
             let endWall = snap.playbackAnchorDate.addingTimeInterval(
                 (lastSeg.endSec - snap.playbackAnchorMediaSec) / rate + 2.0
             )
@@ -171,78 +170,75 @@ struct JutrzniaTextWidgetView: View {
         let lines = parsedLines(from: entry.text)
         let activeIdx = max(0, min(entry.activeLineIndex, max(0, lines.count - 1)))
 
-        VStack(alignment: .leading, spacing: family == .systemSmall ? 6 : 8) {
+        VStack(alignment: .leading, spacing: 6) {
             // Compact top bar: section + progress counter
-            HStack(spacing: 5) {
+            HStack(spacing: 4) {
                 Image(systemName: entry.isPlaying ? "sun.horizon.fill" : "pause.fill")
-                    .font(.caption2)
+                    .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(gold)
                 Text(entry.section.uppercased())
-                    .font(.caption2.weight(.bold))
+                    .font(.system(size: 10, weight: .bold))
                     .foregroundStyle(gold)
                     .lineLimit(1)
                 Spacer(minLength: 4)
                 if entry.totalSegments > 0 {
                     Text("\(entry.segmentIndex + 1)/\(entry.totalSegments)")
-                        .font(.caption2.monospacedDigit())
+                        .font(.system(size: 10, weight: .semibold).monospacedDigit())
                         .foregroundStyle(.white.opacity(0.55))
                 }
             }
 
-            Spacer(minLength: 2)
+            if family == .systemSmall {
+                // CarPlay-optimized layout: show full wrapped active line (ZERO "..." truncation!)
+                // plus a preview of the next line underneath.
+                let activeLine = lines.indices.contains(activeIdx) ? lines[activeIdx] : entry.text
+                let nextLine: String? = lines.indices.contains(activeIdx + 1) ? lines[activeIdx + 1] : nil
 
-            // Full-bleed prayer text with gold karaoke highlighting
-            VStack(alignment: .leading, spacing: family == .systemSmall ? 4 : 6) {
-                ForEach(Array(lines.enumerated()), id: \.offset) { idx, line in
-                    let isActive = !entry.isEmpty && idx == activeIdx
-                    let isPast = !entry.isEmpty && idx < activeIdx
+                Spacer(minLength: 2)
 
-                    HStack(alignment: .firstTextBaseline, spacing: 4) {
-                        if isActive {
-                            Text("▸")
-                                .font(activeFont)
-                                .foregroundStyle(gold)
-                        }
-                        Text(line)
-                            .font(isActive ? activeFont : inactiveFont)
+                Text((entry.isEmpty ? "" : "▸ ") + activeLine)
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(entry.isEmpty ? .white : gold)
+                    .multilineTextAlignment(.leading)
+                    .lineSpacing(2)
+                    .minimumScaleFactor(0.55)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                if let nextLine, !entry.isEmpty {
+                    Text(nextLine)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.62))
+                        .multilineTextAlignment(.leading)
+                        .lineSpacing(1)
+                        .minimumScaleFactor(0.65)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+
+                Spacer(minLength: 0)
+            } else {
+                // Medium / Large iPhone widgets: full stanza wrapped cleanly without ellipsis
+                Spacer(minLength: 2)
+                VStack(alignment: .leading, spacing: 5) {
+                    ForEach(Array(lines.enumerated()), id: \.offset) { idx, line in
+                        let isActive = !entry.isEmpty && idx == activeIdx
+                        let isPast = !entry.isEmpty && idx < activeIdx
+
+                        Text((isActive ? "▸ " : "") + line)
+                            .font(isActive ? .system(size: 16, weight: .bold) : .system(size: 14, weight: .medium))
                             .foregroundStyle(
                                 isActive ? gold : (isPast ? .white.opacity(0.38) : .white.opacity(0.75))
                             )
-                            .lineLimit(family == .systemSmall ? 3 : 2)
-                            .minimumScaleFactor(0.65)
-                            .fixedSize(horizontal: false, vertical: true)
+                            .multilineTextAlignment(.leading)
+                            .minimumScaleFactor(0.6)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
+                Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            Spacer(minLength: 0)
         }
-        .padding(family == .systemSmall ? 12 : 14)
+        .padding(family == .systemSmall ? 11 : 14)
         .containerBackground(for: .widget) {
             Color(red: 0.04, green: 0.05, blue: 0.09)
-        }
-    }
-
-    private var activeFont: Font {
-        switch family {
-        case .systemSmall:
-            return .system(size: 15, weight: .bold)
-        case .systemMedium:
-            return .system(size: 17, weight: .bold)
-        default:
-            return .system(size: 20, weight: .bold)
-        }
-    }
-
-    private var inactiveFont: Font {
-        switch family {
-        case .systemSmall:
-            return .system(size: 13, weight: .medium)
-        case .systemMedium:
-            return .system(size: 15, weight: .medium)
-        default:
-            return .system(size: 17, weight: .medium)
         }
     }
 
