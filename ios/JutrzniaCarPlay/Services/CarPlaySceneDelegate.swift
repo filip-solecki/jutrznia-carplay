@@ -25,15 +25,9 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             Task { await player.loadJutrznia(feedBaseURL: feedURL) }
         }
 
-        // Use CPListTemplate directly as root (CPNowPlayingTemplate cannot be placed inside CPTabBarTemplate)
         let textList = CPListTemplate(title: "Jutrznia", sections: buildSections())
-        let nowPlayingButton = CPBarButton(title: "Odtwarzacz") { [weak self] _ in
-            Task { @MainActor in
-                self?.openNowPlaying()
-            }
-        }
-        textList.trailingNavigationBarButtons = [nowPlayingButton]
         self.listTemplate = textList
+        updateNavigationButtons()
 
         configureNowPlayingButtons()
         interfaceController.setRootTemplate(textList, animated: true, completion: nil)
@@ -48,6 +42,24 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         cancellables.removeAll()
         self.interfaceController = nil
         self.listTemplate = nil
+    }
+
+    private func updateNavigationButtons() {
+        guard let listTemplate else { return }
+        let player = JutrzniaAudioPlayer.shared
+
+        let playPauseButton = CPBarButton(title: player.isPlaying ? "Pauza" : "Graj") { _ in
+            Task { @MainActor in
+                player.togglePlayPause()
+            }
+        }
+        let nowPlayingButton = CPBarButton(title: "Odtwarzacz") { [weak self] _ in
+            Task { @MainActor in
+                self?.openNowPlaying()
+            }
+        }
+        listTemplate.leadingNavigationBarButtons = [playPauseButton]
+        listTemplate.trailingNavigationBarButtons = [nowPlayingButton]
     }
 
     private func openNowPlaying() {
@@ -75,6 +87,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
                 self.lastSyncedSegmentIndex = segIdx
                 self.lastSyncedLineIndex = lineIdx
                 self.lastSyncedPlaying = playing
+                self.updateNavigationButtons()
                 self.listTemplate?.updateSections(self.buildSections())
                 self.configureNowPlayingButtons()
             }
@@ -92,11 +105,40 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         CPNowPlayingTemplate.shared.updateNowPlayingButtons([speedButton])
     }
 
+    /// Word-wraps Polish prayer text strictly to `maxChars` per visual line
+    /// so CarPlay's single-line CPListItem fields NEVER truncate with "...".
+    private func wrapLines(_ text: String, maxChars: Int = 34) -> [String] {
+        var result: [String] = []
+        let rawLines = text
+            .components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+
+        for rawLine in rawLines {
+            let words = rawLine.split(whereSeparator: { $0.isWhitespace }).map(String.init)
+            var current = ""
+            for word in words {
+                if current.isEmpty {
+                    current = word
+                } else if current.count + 1 + word.count <= maxChars {
+                    current += " " + word
+                } else {
+                    result.append(current)
+                    current = word
+                }
+            }
+            if !current.isEmpty {
+                result.append(current)
+            }
+        }
+        return result
+    }
+
     private func buildSections() -> [CPListSection] {
         let player = JutrzniaAudioPlayer.shared
         guard let manifest = player.manifest, !manifest.segments.isEmpty else {
             let loadingItem = CPListItem(
-                text: player.isLoading ? "Ładowanie dzisiejszej Jutrzni…" : "Dotknij, aby załadować Jutrznię",
+                text: player.isLoading ? "Ładowanie Jutrzni…" : "Dotknij, aby załadować",
                 detailText: player.errorMessage
             )
             loadingItem.handler = { _, completion in
@@ -114,63 +156,61 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         let activeIdx = max(0, min(player.currentSegmentIndex, total - 1))
         let activeSeg = manifest.segments[activeIdx]
 
-        // Control row at top: Play/Pause + current section + speed
-        let playTitle = player.isPlaying
-            ? "⏸ Pauza  •  \(activeSeg.displayHeader)"
-            : "▶ Odtwórz Jutrznię  •  \(activeSeg.displayHeader)"
-        let rateStr = String(format: "%.2g×", player.playbackRate)
-        let controlItem = CPListItem(
-            text: playTitle,
-            detailText: "Strofa \(activeIdx + 1)/\(total)  •  Tempo \(rateStr)"
-        )
-        controlItem.handler = { _, completion in
-            Task { @MainActor in
-                player.togglePlayPause()
-                completion()
-            }
-        }
+        // Build a rolling teleprompter of word-wrapped 2-line CPListItems
+        // starting right at the currently spoken line of the active stanza!
+        var items: [CPListItem] = []
+        let maxItems = 10
 
-        // Rolling window of stanzas starting from current active stanza (respects CarPlay's 12-item driving limit)
-        let windowEnd = min(total, activeIdx + 10)
-        var stanzaItems: [CPListItem] = []
-
-        for idx in activeIdx..<windowEnd {
+        for idx in activeIdx..<min(total, activeIdx + 5) {
             let seg = manifest.segments[idx]
-            let lines = seg.text
+            let rawLines = seg.text
                 .components(separatedBy: .newlines)
                 .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
                 .filter { !$0.isEmpty }
 
-            let titleLine: String
-            let detailLine: String
-
-            if idx == activeIdx {
-                let lineIdx = max(0, min(player.currentLineIndex, max(0, lines.count - 1)))
-                titleLine = "▸ " + (lines.indices.contains(lineIdx) ? lines[lineIdx] : seg.firstLine)
-                let rest = lines.enumerated().filter { $0.offset != lineIdx }.map(\.element)
-                detailLine = rest.isEmpty ? seg.displayHeader : rest.joined(separator: " / ")
+            // For the active stanza, start from the currently spoken line so it's always at the top
+            let visibleRawLines: [String]
+            if idx == activeIdx && !rawLines.isEmpty {
+                let startLine = max(0, min(player.currentLineIndex, rawLines.count - 1))
+                visibleRawLines = Array(rawLines[startLine...])
             } else {
-                titleLine = lines.first ?? seg.text
-                let rest = Array(lines.dropFirst())
-                detailLine = rest.isEmpty ? seg.displayHeader : rest.joined(separator: " / ")
+                visibleRawLines = rawLines
             }
 
-            let item = CPListItem(text: titleLine, detailText: detailLine)
-            item.isPlaying = (idx == activeIdx && player.isPlaying)
-            item.playingIndicatorLocation = .leading
-            item.handler = { _, completion in
-                Task { @MainActor in
-                    player.jumpToSegment(index: idx)
-                    if !player.isPlaying { player.play() }
-                    completion()
+            let wrapped = wrapLines(visibleRawLines.joined(separator: "\n"), maxChars: 34)
+            var i = 0
+            var isFirstChunkOfActive = (idx == activeIdx)
+
+            while i < wrapped.count && items.count < maxItems {
+                let line1 = wrapped[i]
+                let line2 = (i + 1 < wrapped.count) ? wrapped[i + 1] : nil
+                let prefix = isFirstChunkOfActive ? "▸ " : ""
+
+                let item = CPListItem(text: prefix + line1, detailText: line2)
+                if isFirstChunkOfActive {
+                    item.isPlaying = player.isPlaying
+                    item.playingIndicatorLocation = .leading
+                    isFirstChunkOfActive = false
                 }
+                item.handler = { _, completion in
+                    Task { @MainActor in
+                        if idx == activeIdx {
+                            player.togglePlayPause()
+                        } else {
+                            player.jumpToSegment(index: idx)
+                            if !player.isPlaying { player.play() }
+                        }
+                        completion()
+                    }
+                }
+                items.append(item)
+                i += 2
             }
-            stanzaItems.append(item)
+
+            if items.count >= maxItems { break }
         }
 
-        return [
-            CPListSection(items: [controlItem]),
-            CPListSection(items: stanzaItems, header: activeSeg.displayHeader, sectionIndexTitle: nil)
-        ]
+        let headerTitle = "\(activeSeg.displayHeader)  (\(activeIdx + 1)/\(total))"
+        return [CPListSection(items: items, header: headerTitle, sectionIndexTitle: nil)]
     }
 }
