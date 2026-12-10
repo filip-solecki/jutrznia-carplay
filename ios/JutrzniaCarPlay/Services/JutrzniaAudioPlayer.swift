@@ -31,6 +31,7 @@ final class JutrzniaAudioPlayer: ObservableObject {
 
     static let availableRates: [Float] = [1.0, 1.25, 1.5, 1.75, 2.0]
     private static let playbackRateKey = "defaultPlaybackRate"
+    private static let highlightLeadWallSec: Double = 0.5
 
     private let repository = JutrzniaRepository()
     private let liveActivityManager = JutrzniaLiveActivityManager()
@@ -101,9 +102,12 @@ final class JutrzniaAudioPlayer: ObservableObject {
         }
 
         // Boundary observer fires reliably in the background even when the screen is locked
+        // Trigger slightly early (0.5s wall-clock lead) so highlights appear just before the voice.
+        let leadMediaSec = Self.highlightLeadWallSec * Double(playbackRate)
         var boundaryTimes: [NSValue] = []
         for seg in loaded.manifest.segments {
-            boundaryTimes.append(NSValue(time: CMTime(seconds: seg.startSec + 0.05, preferredTimescale: 600)))
+            let segTrigger = max(0.05, seg.startSec - leadMediaSec + 0.02)
+            boundaryTimes.append(NSValue(time: CMTime(seconds: segTrigger, preferredTimescale: 600)))
             let lines = seg.text
                 .components(separatedBy: .newlines)
                 .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -114,7 +118,7 @@ final class JutrzniaAudioPlayer: ObservableObject {
                 var acc = 0.0
                 for line in lines.dropLast() {
                     acc += Double(max(1, line.count)) / totalChars
-                    let t = seg.startSec + segDur * acc + 0.05
+                    let t = max(0.05, seg.startSec + segDur * acc - leadMediaSec + 0.02)
                     boundaryTimes.append(NSValue(time: CMTime(seconds: t, preferredTimescale: 600)))
                 }
             }
@@ -279,9 +283,13 @@ final class JutrzniaAudioPlayer: ObservableObject {
         currentTime = seconds
 
         guard let segments = manifest?.segments, !segments.isEmpty else { return }
-        if let idx = segments.lastIndex(where: { seconds >= $0.startSec }) {
+        // Advance visual highlight by 0.5s wall-clock time so the reader sees each line just before it's spoken
+        let leadMediaSec = isPlaying ? (Self.highlightLeadWallSec * Double(playbackRate)) : 0.0
+        let visualSeconds = min(duration, seconds + leadMediaSec)
+
+        if let idx = segments.lastIndex(where: { visualSeconds >= $0.startSec }) {
             let segment = segments[idx]
-            let lineIdx = computeActiveLineIndex(in: segment, at: seconds)
+            let lineIdx = computeActiveLineIndex(in: segment, at: visualSeconds)
 
             if idx != currentSegmentIndex || lineIdx != currentLineIndex {
                 let segmentChanged = idx != currentSegmentIndex

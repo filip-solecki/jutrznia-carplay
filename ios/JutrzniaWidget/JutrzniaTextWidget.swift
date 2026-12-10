@@ -81,10 +81,10 @@ struct JutrzniaTimelineProvider: TimelineProvider {
         }
 
         // Build a lightweight forward-looking timeline (max 24 entries, ~60-90s ahead)
-        // so WidgetKit never exceeds its archive/memory budget and Chrono advances lines smoothly.
-        // The playing app also pushes fresh reloads on every stanza change.
+        // with a 0.5s wall-clock lead so each line highlights just before it is spoken.
         let rate = max(0.5, snap.playbackRate)
-        let currentMediaSec = snap.playbackAnchorMediaSec + now.timeIntervalSince(snap.playbackAnchorDate) * rate
+        let leadWallSec = 0.5
+        let currentMediaSec = snap.playbackAnchorMediaSec + (now.timeIntervalSince(snap.playbackAnchorDate) + leadWallSec) * rate
 
         var entries: [JutrzniaWidgetEntry] = []
         let total = snap.segments.count
@@ -111,7 +111,7 @@ struct JutrzniaTimelineProvider: TimelineProvider {
 
                 if lineEndSec < currentMediaSec { continue }
 
-                let wallOffset = (lineStartSec - snap.playbackAnchorMediaSec) / rate
+                let wallOffset = (lineStartSec - snap.playbackAnchorMediaSec) / rate - leadWallSec
                 let rawDate = max(now, snap.playbackAnchorDate.addingTimeInterval(wallOffset))
                 let entryDate: Date
                 if let prev = lastEntryDate, rawDate.timeIntervalSince(prev) < 1.2 {
