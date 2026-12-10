@@ -1,0 +1,11 @@
+name = "jutrznia-daily-cron"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+
+[vars]
+GITHUB_REPO = "filip-solecki/jutrznia-carplay"
+WORKFLOW_FILE = "daily-jutrznia.yml"
+
+[triggers]
+# 02:15 UTC = 03:15 CET / 04:15 CEST, plus backup 03:45 UTC = 04:45 CET
+crons = ["15 2 * * *", "45 3 * * *"]

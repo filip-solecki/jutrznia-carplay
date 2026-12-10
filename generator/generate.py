@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import calendar
+import concurrent.futures
 import datetime as dt
 import json
 import os
@@ -106,6 +107,7 @@ def main() -> int:
     ap.add_argument("--output-dir", default=str(root / "output"), help="Output directory for today.mp3 & today.json")
     ap.add_argument("--audio-url", default="today.mp3", help="audioUrl field written to today.json")
     ap.add_argument("--section-pause-ms", type=int, default=5000, help="Pause in ms before each new section/psalm (default: 5000)")
+    ap.add_argument("--workers", type=int, default=5, help="Parallel TTS synthesis workers (default: 5)")
     ap.add_argument("--cache-only", action="store_true", help="Never call TTS API; fail if any segment is missing from cache")
     ap.add_argument("--dry-run", action="store_true", help="Only parse and print character/cost estimate")
     args = ap.parse_args()
@@ -177,22 +179,34 @@ def main() -> int:
         print(f"ERROR: --cache-only enabled, but {len(missing_hashes)} segments are missing from {seg_cache_dir}!", file=sys.stderr)
         return 2
 
-    print(f"[2/4] Synthesizing missing segments via {config.provider} ({config.model} / {config.voice})...")
-    synthesized_now = set()
-    for idx, seg in enumerate(parsed.segments, 1):
-        cached_file = seg_cache_dir / f"{seg.sha256}.mp3"
-        if cached_file.exists() or seg.sha256 in synthesized_now:
-            continue
-        print(f"      [{idx}/{len(parsed.segments)}] {seg.section} ({len(seg.spoken_text)} chars)...")
-        with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as tmp:
-            tmp_raw = Path(tmp.name)
-        try:
-            synthesize_to_mp3(seg.spoken_text, str(tmp_raw), config)
-            normalize_mp3(tmp_raw, cached_file)
-        finally:
-            if tmp_raw.exists():
-                tmp_raw.unlink()
-        synthesized_now.add(seg.sha256)
+    print(f"[2/4] Synthesizing {len(missing_hashes)} missing segments via {config.provider} ({config.model} / {config.voice}, workers={args.workers})...", flush=True)
+    if missing_hashes:
+        def synth_job(item: tuple[str, str]) -> str:
+            digest, spoken_text = item
+            cached_file = seg_cache_dir / f"{digest}.mp3"
+            if cached_file.exists():
+                return digest
+            with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as tmp:
+                tmp_raw = Path(tmp.name)
+            tmp_norm = cached_file.with_suffix(".tmp.mp3")
+            try:
+                synthesize_to_mp3(spoken_text, str(tmp_raw), config)
+                normalize_mp3(tmp_raw, tmp_norm)
+                os.replace(tmp_norm, cached_file)
+                return digest
+            finally:
+                tmp_raw.unlink(missing_ok=True)
+                tmp_norm.unlink(missing_ok=True)
+
+        total_missing = len(missing_hashes)
+        done = 0
+        with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.workers)) as ex:
+            futures = [ex.submit(synth_job, kv) for kv in missing_hashes.items()]
+            for fut in concurrent.futures.as_completed(futures):
+                fut.result()
+                done += 1
+                if done % 5 == 0 or done == total_missing:
+                    print(f"      Synthesized {done}/{total_missing} segments...", flush=True)
 
     print("[3/4] Measuring timings & stitching final MP3...")
     silence_dir = cache_root / "silence"
