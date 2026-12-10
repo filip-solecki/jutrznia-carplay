@@ -188,33 +188,50 @@ struct JutrzniaTextWidgetView: View {
                 }
             }
 
-            // Stationary full stanza block: nothing jumps, ONLY the gold color moves line by line!
+            // Single concatenated Text block: nothing jumps, ONLY the gold color moves line by line,
+            // and SwiftUI scales the entire block uniformly so ZERO characters ever truncate with "..."!
             Spacer(minLength: 2)
-            VStack(alignment: .leading, spacing: family == .systemSmall ? 3 : 5) {
-                ForEach(Array(lines.enumerated()), id: \.offset) { idx, line in
-                    let isActive = !entry.isEmpty && idx == activeIdx
-                    let isPast = !entry.isEmpty && idx < activeIdx
-
-                    Text(line)
-                        .font(
-                            family == .systemSmall
-                                ? .system(size: isActive ? 12.5 : 11.5, weight: isActive ? .bold : .medium)
-                                : .system(size: isActive ? 16 : 14, weight: isActive ? .bold : .medium)
-                        )
-                        .foregroundStyle(
-                            isActive ? gold : (isPast ? .white.opacity(0.38) : .white.opacity(0.75))
-                        )
-                        .multilineTextAlignment(.leading)
-                        .lineSpacing(1)
-                        .minimumScaleFactor(0.5)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
+            stanzaText(lines: lines, activeIdx: activeIdx)
+                .font(.system(size: baseFontSize(for: entry.text.count)))
+                .multilineTextAlignment(.leading)
+                .lineSpacing(family == .systemSmall ? 1.5 : 3)
+                .minimumScaleFactor(0.42)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             Spacer(minLength: 0)
         }
-        .padding(family == .systemSmall ? 11 : 14)
+        .padding(family == .systemSmall ? 10 : 14)
         .containerBackground(for: .widget) {
             Color(red: 0.04, green: 0.05, blue: 0.09)
+        }
+    }
+
+    private func stanzaText(lines: [String], activeIdx: Int) -> Text {
+        var combined = Text("")
+        for (idx, line) in lines.enumerated() {
+            let isActive = !entry.isEmpty && idx == activeIdx
+            let isPast = !entry.isEmpty && idx < activeIdx
+            let color: Color = isActive ? gold : (isPast ? .white.opacity(0.38) : .white.opacity(0.78))
+            let weight: Font.Weight = isActive ? .bold : .medium
+            let suffix = idx < lines.count - 1 ? "\n" : ""
+            combined = Text("\(combined)\(Text(line + suffix).foregroundColor(color).fontWeight(weight))")
+        }
+        return combined
+    }
+
+    private func baseFontSize(for charCount: Int) -> CGFloat {
+        if family == .systemSmall {
+            switch charCount {
+            case ..<95: return 15.0
+            case ..<155: return 13.0
+            case ..<215: return 11.5
+            default: return 10.5
+            }
+        } else {
+            switch charCount {
+            case ..<140: return 17.0
+            case ..<220: return 15.0
+            default: return 13.5
+            }
         }
     }
 

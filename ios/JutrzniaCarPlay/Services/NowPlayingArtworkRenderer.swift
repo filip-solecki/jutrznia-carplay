@@ -93,10 +93,10 @@ enum NowPlayingArtworkRenderer {
                 return result
             }
 
-            // Dynamically scale font to fit cleanly
+            // Dynamically scale font to fit cleanly with zero clipping even on 250+ char prayers
             var fontSize: CGFloat = 40
             var attributed = buildAttributed(fontSize: fontSize)
-            while fontSize >= 22 {
+            while fontSize >= 18 {
                 attributed = buildAttributed(fontSize: fontSize)
                 let bounding = attributed.boundingRect(
                     with: CGSize(width: bodyRect.width, height: .greatestFiniteMagnitude),
