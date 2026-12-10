@@ -188,53 +188,29 @@ struct JutrzniaTextWidgetView: View {
                 }
             }
 
-            if family == .systemSmall {
-                // CarPlay-optimized layout: show full wrapped active line (ZERO "..." truncation!)
-                // plus a preview of the next line underneath.
-                let activeLine = lines.indices.contains(activeIdx) ? lines[activeIdx] : entry.text
-                let nextLine: String? = lines.indices.contains(activeIdx + 1) ? lines[activeIdx + 1] : nil
+            // Stationary full stanza block: nothing jumps, ONLY the gold color moves line by line!
+            Spacer(minLength: 2)
+            VStack(alignment: .leading, spacing: family == .systemSmall ? 3 : 5) {
+                ForEach(Array(lines.enumerated()), id: \.offset) { idx, line in
+                    let isActive = !entry.isEmpty && idx == activeIdx
+                    let isPast = !entry.isEmpty && idx < activeIdx
 
-                Spacer(minLength: 2)
-
-                Text((entry.isEmpty ? "" : "▸ ") + activeLine)
-                    .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(entry.isEmpty ? .white : gold)
-                    .multilineTextAlignment(.leading)
-                    .lineSpacing(2)
-                    .minimumScaleFactor(0.55)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-
-                if let nextLine, !entry.isEmpty {
-                    Text(nextLine)
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.62))
+                    Text(line)
+                        .font(
+                            family == .systemSmall
+                                ? .system(size: isActive ? 12.5 : 11.5, weight: isActive ? .bold : .medium)
+                                : .system(size: isActive ? 16 : 14, weight: isActive ? .bold : .medium)
+                        )
+                        .foregroundStyle(
+                            isActive ? gold : (isPast ? .white.opacity(0.38) : .white.opacity(0.75))
+                        )
                         .multilineTextAlignment(.leading)
                         .lineSpacing(1)
-                        .minimumScaleFactor(0.65)
+                        .minimumScaleFactor(0.5)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-
-                Spacer(minLength: 0)
-            } else {
-                // Medium / Large iPhone widgets: full stanza wrapped cleanly without ellipsis
-                Spacer(minLength: 2)
-                VStack(alignment: .leading, spacing: 5) {
-                    ForEach(Array(lines.enumerated()), id: \.offset) { idx, line in
-                        let isActive = !entry.isEmpty && idx == activeIdx
-                        let isPast = !entry.isEmpty && idx < activeIdx
-
-                        Text((isActive ? "▸ " : "") + line)
-                            .font(isActive ? .system(size: 16, weight: .bold) : .system(size: 14, weight: .medium))
-                            .foregroundStyle(
-                                isActive ? gold : (isPast ? .white.opacity(0.38) : .white.opacity(0.75))
-                            )
-                            .multilineTextAlignment(.leading)
-                            .minimumScaleFactor(0.6)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                }
-                Spacer(minLength: 0)
             }
+            Spacer(minLength: 0)
         }
         .padding(family == .systemSmall ? 11 : 14)
         .containerBackground(for: .widget) {
