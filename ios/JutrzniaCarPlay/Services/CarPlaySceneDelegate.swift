@@ -2,6 +2,7 @@ import CarPlay
 import Combine
 import UIKit
 
+@objc(CarPlaySceneDelegate)
 @MainActor
 final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegate {
     private var interfaceController: CPInterfaceController?
@@ -24,20 +25,18 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             Task { await player.loadJutrznia(feedBaseURL: feedURL) }
         }
 
-        // Tab 1: Full-screen live text list (rolling window starting at active stanza)
+        // Use CPListTemplate directly as root (CPNowPlayingTemplate cannot be placed inside CPTabBarTemplate)
         let textList = CPListTemplate(title: "Jutrznia", sections: buildSections())
-        textList.tabTitle = "Tekst"
-        textList.tabImage = UIImage(systemName: "text.alignleft")
+        let nowPlayingButton = CPBarButton(title: "Odtwarzacz") { [weak self] _ in
+            Task { @MainActor in
+                self?.openNowPlaying()
+            }
+        }
+        textList.trailingNavigationBarButtons = [nowPlayingButton]
         self.listTemplate = textList
 
-        // Tab 2: Native Now Playing with dynamic text artwork + speed button
-        let nowPlaying = CPNowPlayingTemplate.shared
-        nowPlaying.tabTitle = "Odtwarzacz"
-        nowPlaying.tabImage = UIImage(systemName: "play.circle.fill")
         configureNowPlayingButtons()
-
-        let tabBar = CPTabBarTemplate(templates: [textList, nowPlaying])
-        interfaceController.setRootTemplate(tabBar, animated: true, completion: nil)
+        interfaceController.setRootTemplate(textList, animated: true, completion: nil)
 
         observePlayer()
     }
@@ -49,6 +48,14 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
         cancellables.removeAll()
         self.interfaceController = nil
         self.listTemplate = nil
+    }
+
+    private func openNowPlaying() {
+        guard let interfaceController else { return }
+        if interfaceController.topTemplate !== CPNowPlayingTemplate.shared {
+            configureNowPlayingButtons()
+            interfaceController.pushTemplate(CPNowPlayingTemplate.shared, animated: true, completion: nil)
+        }
     }
 
     private func observePlayer() {
@@ -77,13 +84,11 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
 
     private func configureNowPlayingButtons() {
         let player = JutrzniaAudioPlayer.shared
-        let rateLabel = String(format: "%.2g×", player.playbackRate)
         let speedButton = CPNowPlayingPlaybackRateButton { _ in
             Task { @MainActor in
                 player.cyclePlaybackRate()
             }
         }
-        _ = rateLabel
         CPNowPlayingTemplate.shared.updateNowPlayingButtons([speedButton])
     }
 
@@ -95,7 +100,8 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
                 detailText: player.errorMessage
             )
             loadingItem.handler = { _, completion in
-                let feedURL = UserDefaults.standard.string(forKey: "feedBaseURL") ?? ""
+                let saved = UserDefaults.standard.string(forKey: "feedBaseURL") ?? ""
+                let feedURL = saved.isEmpty ? JutrzniaRepository.defaultFeedBaseURL : saved
                 Task { @MainActor in
                     await player.loadJutrznia(feedBaseURL: feedURL, autoPlay: true)
                     completion()
@@ -124,7 +130,7 @@ final class CarPlaySceneDelegate: UIResponder, CPTemplateApplicationSceneDelegat
             }
         }
 
-        // Rolling window of stanzas starting from current active stanza (fits CarPlay's 12-item driving limit)
+        // Rolling window of stanzas starting from current active stanza (respects CarPlay's 12-item driving limit)
         let windowEnd = min(total, activeIdx + 10)
         var stanzaItems: [CPListItem] = []
 

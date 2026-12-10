@@ -38,7 +38,7 @@
 					<key>UISceneConfigurationName</key>
 					<string>CarPlayScene</string>
 					<key>UISceneDelegateClassName</key>
-					<string>$(PRODUCT_MODULE_NAME).CarPlaySceneDelegate</string>
+					<string>CarPlaySceneDelegate</string>
 				</dict>
 			</array>
 		</dict>

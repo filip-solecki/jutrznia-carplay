@@ -34,7 +34,7 @@ targets:
             CPTemplateApplicationSceneSessionRoleApplication:
               - UISceneClassName: CPTemplateApplicationScene
                 UISceneConfigurationName: CarPlayScene
-                UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).CarPlaySceneDelegate
+                UISceneDelegateClassName: CarPlaySceneDelegate
         UILaunchScreen:
           UIColorName: ""
         UISupportedInterfaceOrientations:
