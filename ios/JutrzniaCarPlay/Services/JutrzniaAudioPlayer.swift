@@ -39,6 +39,7 @@ final class JutrzniaAudioPlayer: ObservableObject {
     private var boundaryObserver: Any?
     private var lastRenderedSegmentIndex: Int = -1
     private var lastRenderedLineIndex: Int = -1
+    private var lastWidgetReloadDate: Date = .distantPast
 
     private init() {
         let saved = UserDefaults.standard.float(forKey: Self.playbackRateKey)
@@ -242,6 +243,7 @@ final class JutrzniaAudioPlayer: ObservableObject {
 
     private func publishWidgetTimeline() {
         guard let manifest else { return }
+        lastWidgetReloadDate = Date()
         let snapshot = JutrzniaWidgetSnapshot(
             manifestTitle: manifest.title,
             date: manifest.date,
@@ -253,8 +255,14 @@ final class JutrzniaAudioPlayer: ObservableObject {
             currentLineIndex: currentLineIndex,
             segments: manifest.segments
         )
+        let bgTask = UIApplication.shared.beginBackgroundTask(withName: "ReloadJutrzniaWidget")
         JutrzniaSharedStore.save(snapshot)
         WidgetCenter.shared.reloadTimelines(ofKind: "JutrzniaTextWidget")
+        if bgTask != .invalid {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                UIApplication.shared.endBackgroundTask(bgTask)
+            }
+        }
     }
 
     func nextSegment() {
@@ -276,9 +284,13 @@ final class JutrzniaAudioPlayer: ObservableObject {
             let lineIdx = computeActiveLineIndex(in: segment, at: seconds)
 
             if idx != currentSegmentIndex || lineIdx != currentLineIndex {
+                let segmentChanged = idx != currentSegmentIndex
                 currentSegmentIndex = idx
                 currentLineIndex = lineIdx
                 syncDisplay(forceArtwork: true)
+                if segmentChanged || Date().timeIntervalSince(lastWidgetReloadDate) >= 4.0 {
+                    publishWidgetTimeline()
+                }
             } else {
                 updateElapsedTimeOnly()
             }
@@ -309,8 +321,13 @@ final class JutrzniaAudioPlayer: ObservableObject {
     private func updateElapsedTimeOnly() {
         var info = MPNowPlayingInfoCenter.default().nowPlayingInfo ?? [:]
         info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = currentTime
+        info[MPNowPlayingInfoPropertyDefaultPlaybackRate] = Double(playbackRate)
         info[MPNowPlayingInfoPropertyPlaybackRate] = isPlaying ? Double(playbackRate) : 0.0
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+    }
+
+    private func cleanAlbumTitle(for manifest: JutrzniaManifest) -> String {
+        "Jutrznia • \(manifest.date)"
     }
 
     private func syncDisplay(forceArtwork: Bool) {
@@ -328,9 +345,10 @@ final class JutrzniaAudioPlayer: ObservableObject {
         // CarPlay Now Playing shows Title (exact active line!) + Artist (section)
         info[MPMediaItemPropertyTitle] = activeLine
         info[MPMediaItemPropertyArtist] = "\(segment.displayHeader) (\(currentSegmentIndex + 1)/\(total))"
-        info[MPMediaItemPropertyAlbumTitle] = manifest.title
+        info[MPMediaItemPropertyAlbumTitle] = cleanAlbumTitle(for: manifest)
         info[MPMediaItemPropertyPlaybackDuration] = duration
         info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = currentTime
+        info[MPNowPlayingInfoPropertyDefaultPlaybackRate] = Double(playbackRate)
         info[MPNowPlayingInfoPropertyPlaybackRate] = isPlaying ? Double(playbackRate) : 0.0
 
         if forceArtwork || lastRenderedSegmentIndex != currentSegmentIndex || lastRenderedLineIndex != currentLineIndex {

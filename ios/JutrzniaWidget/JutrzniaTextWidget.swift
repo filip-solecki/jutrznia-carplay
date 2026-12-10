@@ -80,13 +80,16 @@ struct JutrzniaTimelineProvider: TimelineProvider {
             return
         }
 
-        // Build a complete forward-looking karaoke timeline so iOS & CarPlay
-        // flip every line and stanza automatically without background throttling!
+        // Build a lightweight forward-looking timeline (max 24 entries, ~60-90s ahead)
+        // so WidgetKit never exceeds its archive/memory budget and Chrono advances lines smoothly.
+        // The playing app also pushes fresh reloads on every stanza change.
         let rate = max(0.5, snap.playbackRate)
         let currentMediaSec = snap.playbackAnchorMediaSec + now.timeIntervalSince(snap.playbackAnchorDate) * rate
 
         var entries: [JutrzniaWidgetEntry] = []
         let total = snap.segments.count
+        let maxEntries = 24
+        var lastEntryDate: Date?
 
         for (segIdx, seg) in snap.segments.enumerated() {
             if seg.endSec < currentMediaSec { continue }
@@ -109,7 +112,14 @@ struct JutrzniaTimelineProvider: TimelineProvider {
                 if lineEndSec < currentMediaSec { continue }
 
                 let wallOffset = (lineStartSec - snap.playbackAnchorMediaSec) / rate
-                let entryDate = max(now, snap.playbackAnchorDate.addingTimeInterval(wallOffset))
+                let rawDate = max(now, snap.playbackAnchorDate.addingTimeInterval(wallOffset))
+                let entryDate: Date
+                if let prev = lastEntryDate, rawDate.timeIntervalSince(prev) < 1.2 {
+                    entryDate = prev.addingTimeInterval(1.2)
+                } else {
+                    entryDate = rawDate
+                }
+                lastEntryDate = entryDate
 
                 entries.append(JutrzniaWidgetEntry(
                     date: entryDate,
@@ -122,9 +132,9 @@ struct JutrzniaTimelineProvider: TimelineProvider {
                     isEmpty: false
                 ))
 
-                if entries.count >= 180 { break }
+                if entries.count >= maxEntries { break }
             }
-            if entries.count >= 180 { break }
+            if entries.count >= maxEntries { break }
         }
 
         if entries.isEmpty {
@@ -139,25 +149,12 @@ struct JutrzniaTimelineProvider: TimelineProvider {
                 isPlaying: false,
                 isEmpty: false
             ))
-        } else if let lastSeg = snap.segments.last {
-            let endWall = snap.playbackAnchorDate.addingTimeInterval(
-                (lastSeg.endSec - snap.playbackAnchorMediaSec) / rate + 2.0
-            )
-            if endWall > now {
-                entries.append(JutrzniaWidgetEntry(
-                    date: endWall,
-                    section: "Jutrznia zakończona",
-                    text: "Bogu niech będą dzięki.\nAmen.",
-                    activeLineIndex: 0,
-                    segmentIndex: total - 1,
-                    totalSegments: total,
-                    isPlaying: false,
-                    isEmpty: false
-                ))
-            }
+            completion(Timeline(entries: entries, policy: .never))
+            return
         }
 
-        completion(Timeline(entries: entries, policy: .never))
+        let refreshDate = (entries.last?.date ?? now).addingTimeInterval(1.5)
+        completion(Timeline(entries: entries, policy: .after(refreshDate)))
     }
 }
 

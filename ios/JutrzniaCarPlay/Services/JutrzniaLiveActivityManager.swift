@@ -41,13 +41,18 @@ final class JutrzniaLiveActivityManager {
             isPlaying: isPlaying
         )
 
-        // Reuse an existing activity if the app relaunched while one was still on the Lock Screen
+        // Drop stale reference if iOS dismissed or ended the activity
+        if let existing = currentActivity, existing.activityState != .active {
+            currentActivity = nil
+        }
+
+        // Reuse an existing active activity if the app relaunched while one was still on the Lock Screen
         if currentActivity == nil {
-            let existing = Activity<JutrzniaActivityAttributes>.activities
-            if let first = existing.first {
+            let activeList = Activity<JutrzniaActivityAttributes>.activities.filter { $0.activityState == .active }
+            if let first = activeList.first {
                 currentActivity = first
                 // Clean up any duplicate stale activities
-                for extra in existing.dropFirst() {
+                for extra in activeList.dropFirst() {
                     Task { await extra.end(nil, dismissalPolicy: .immediate) }
                 }
             }
